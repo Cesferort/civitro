@@ -1,8 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 768">
-<rect x="291.0" y="528.0" width="42.0" height="78.0" rx="16.0" fill="#2b4846" stroke="#0f2326" stroke-width="7" stroke-linejoin="round"/>
-<ellipse cx="304.0" cy="548.0" rx="6.0" ry="16.0" fill="#fff" fill-opacity="0.1" transform="rotate(-28 304.0 548.0)"/>
-<path d="M294 558 H330 M294 582 H330" fill="none" stroke="#0f2326" stroke-width="4" stroke-linecap="round"/>
-<rect x="268.0" y="592.0" width="72.0" height="52.0" rx="18.0" fill="#3a5d5a" stroke="#0f2326" stroke-width="7" stroke-linejoin="round"/>
-<rect x="272.0" y="628.0" width="64.0" height="12.0" rx="5.0" fill="#1b3331" stroke="#0f2326" stroke-width="0" stroke-linejoin="round"/>
-<ellipse cx="286.0" cy="608.0" rx="14.0" ry="6.0" fill="#fff" fill-opacity="0.16" transform="rotate(-28 286.0 608.0)"/>
+<defs><clipPath id="ldt"><path d="M312 526 C298.2 524 284 544 285.9 565 C284 586 298.2 606 312 604 C325.8 606 340 586 338.1 565 C340 544 325.8 524 312 526 Z"/></clipPath></defs>
+<path d="M312 526 C298.2 524 284 544 285.9 565 C284 586 298.2 606 312 604 C325.8 606 340 586 338.1 565 C340 544 325.8 524 312 526 Z" fill="#3a5d5a"/>
+<g clip-path="url(#ldt)">
+<path d="M276 600 Q312 592 348 600 L348 622 L276 622 Z" fill="#2b4846"/><path d="M290 556 H334 M290 578 H334" fill="none" stroke="#0f2326" stroke-width="4.5" stroke-linecap="round"/></g>
+<path d="M312 526 C298.2 524 284 544 285.9 565 C284 586 298.2 606 312 604 C325.8 606 340 586 338.1 565 C340 544 325.8 524 312 526 Z" fill="none" stroke="#0f2326" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+<defs><clipPath id="ldb"><path d="M288 596 C284 618 290 640 304 649 L346 650 C364 648 374 630 364 614 C354 600 336 592 320 594 C306 590 294 592 288 596 Z"/></clipPath></defs>
+<path d="M288 596 C284 618 290 640 304 649 L346 650 C364 648 374 630 364 614 C354 600 336 592 320 594 C306 590 294 592 288 596 Z" fill="#345552"/>
+<g clip-path="url(#ldb)">
+<path d="M358 634 C346 652 312 652 294 634 Z" fill="#1c3331"/><path d="M364 616 C376 628 366 648 344 648 C354 634 352 620 338 610 C352 606 362 610 364 616 Z" fill="#6a9a92"/></g>
+<path d="M288 596 C284 618 290 640 304 649 L346 650 C364 648 374 630 364 614 C354 600 336 592 320 594 C306 590 294 592 288 596 Z" fill="none" stroke="#0f2326" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
 </svg>

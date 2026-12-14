@@ -1,3 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 768">
-<ellipse cx="280.0" cy="538.0" rx="16.0" ry="18.0" fill="#7eaa9c" stroke="#0f2326" stroke-width="6"/><ellipse cx="274.0" cy="530.0" rx="5.0" ry="4.0" fill="#fff" fill-opacity="0.25" transform="rotate(-28 274.0 530.0)"/>
+<defs><clipPath id="pm">
+<rect x="264" y="510" width="36" height="50" rx="16"/>
+<ellipse cx="304" cy="528" rx="14" ry="11"/>
+</clipPath></defs>
+<rect x="264" y="510" width="36" height="50" rx="16" fill="#6e978b" stroke="#0f2326" stroke-width="7" stroke-linejoin="round"/>
+<ellipse cx="304" cy="528" rx="14" ry="11" fill="#6e978b" stroke="#0f2326" stroke-width="7" stroke-linejoin="round"/>
+<rect x="264" y="510" width="36" height="50" rx="16" fill="#6e978b"/>
+<ellipse cx="304" cy="528" rx="14" ry="11" fill="#6e978b"/>
+<g clip-path="url(#pm)"><ellipse cx="276" cy="524" rx="10" ry="7" fill="#93bdb0"/><rect x="250" y="546" width="80" height="24" fill="#4a7068"/></g>
 </svg>
