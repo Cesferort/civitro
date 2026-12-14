@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 768">
+<ellipse cx="170.0" cy="526.0" rx="8.0" ry="7.0" fill="#7eaa9c" stroke="#0f2326" stroke-width="4"/>
+<rect x="166.0" y="536.0" width="9.0" height="28.0" rx="4.0" fill="#7eaa9c" stroke="#0f2326" stroke-width="4" stroke-linejoin="round"/>
+<rect x="176.0" y="536.0" width="9.0" height="31.0" rx="4.0" fill="#7eaa9c" stroke="#0f2326" stroke-width="4" stroke-linejoin="round"/>
+<rect x="186.0" y="536.0" width="9.0" height="28.0" rx="4.0" fill="#7eaa9c" stroke="#0f2326" stroke-width="4" stroke-linejoin="round"/>
+<rect x="196.0" y="536.0" width="9.0" height="31.0" rx="4.0" fill="#7eaa9c" stroke="#0f2326" stroke-width="4" stroke-linejoin="round"/>
+<ellipse cx="186.0" cy="534.0" rx="18.0" ry="14.0" fill="#7eaa9c" stroke="#0f2326" stroke-width="5"/>
+<ellipse cx="181.0" cy="528.0" rx="6.0" ry="4.0" fill="#fff" fill-opacity="0.28" transform="rotate(-28 181.0 528.0)"/>
+</svg>
