@@ -59,6 +59,8 @@ src/settings/   ventana de ajustes
 build/          icono, script del instalador y afterPack
 ```
 
+El arte nuevo se está haciendo por piezas: el encargo está en `docs/arte/ENCARGO.md` y los archivos van en `src/renderer/art/`.
+
 Las frases están en `src/renderer/lines.js`. Para añadir una basta con meterla en la lista que toque.
 
 ## Autores
