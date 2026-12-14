@@ -9,14 +9,14 @@
   "private": true,
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win nsis --x64 --publish never"
+    "dist": "node build/dist.js"
   },
   "dependencies": {
     "koffi": "^2.9.0"
   },
   "devDependencies": {
     "electron": "^33.2.0",
-    "electron-builder": "^25.1.8",
+    "electron-builder": "^26.18.0",
     "png2icons": "^2.0.1",
     "resedit": "^2.0.3"
   },
@@ -24,6 +24,9 @@
     "appId": "es.dinalan.civitro",
     "productName": "Civitro",
     "copyright": "Javi y César Ferreiro",
+    "toolsets": {
+      "nsis": "1.2.1"
+    },
     "directories": {
       "output": "dist"
     },

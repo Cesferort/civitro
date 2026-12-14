@@ -112,7 +112,7 @@ api.onEvent((e) => {
     case 'land':
       if (e.speed > 1300) {
         boing = 1.5; dizzyUntil = performance.now() + 1800; Sound.land(1);
-        Chatter.say('landHard', {}, { solicited: true });
+        if (!Bubble.visible()) Chatter.say('landHard', {}, { solicited: true });
       } else if (e.speed > 500) { boing = 1.2; Sound.land(0.5); } else { boing = 0.8; Sound.land(0.2); }
       break;
     case 'fall': Chatter.say('fall_' + e.reason, {}, { solicited: true }); break;

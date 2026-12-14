@@ -149,7 +149,7 @@ function createWindow() {
 function openSettings() {
   if (settingsWin && !settingsWin.isDestroyed()) { settingsWin.show(); settingsWin.focus(); return; }
   settingsWin = new BrowserWindow({
-    width: 460, height: 720, resizable: false, minimizable: false, maximizable: false,
+    width: 460, height: 820, resizable: false, minimizable: false, maximizable: false,
     title: 'Ajustes de Civitro', icon: path.join(ROOT, 'icon.png'), autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, '..', 'settings', 'preload.js') },
   });
