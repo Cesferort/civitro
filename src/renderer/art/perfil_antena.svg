@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 768">
+<line x1="334" y1="152" x2="348" y2="86" stroke="#0f2326" stroke-width="12" stroke-linecap="round"/>
+<line x1="334" y1="150" x2="348" y2="88" stroke="#2b4846" stroke-width="6" stroke-linecap="round"/>
+<ellipse cx="352.0" cy="72.0" rx="20.0" ry="20.0" fill="#c45e16" stroke="#0f2326" stroke-width="6"/>
+<ellipse cx="344.0" cy="64.0" rx="6.0" ry="4.0" fill="#fff" fill-opacity="0.2" transform="rotate(-28 344.0 64.0)"/>
+</svg>
