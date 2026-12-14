@@ -20,10 +20,10 @@ El conjunto es casi un calco del dibujo por código que ya teníamos: rectángul
 3. **Boca** (`boca`, `boca_grande`, `boca_hablar`). La sonrisa normal del concept es abierta: media luna oscura de unos 70 de ancho con la lengua o el fondo de la boca en verde claro. Ahora es una raya fina que a tamaño real casi no se ve. `boca_grande` es más grande todavía y `boca_hablar` va a juego, a media altura.
 4. **Piernas y botas**. Más gruesas (unos 52 de ancho), separadas (unos 16 px de hueco entre las dos) y sin cruzarse: ahora la bota derecha tapa la izquierda. Cada pierna centrada en su punto de giro (248 y 312), con dos o tres anillos marcados. La bota con la puntera hacia fuera, como en el concept.
 5. **Formas y sombreado**. Usar trazados con curvas, no solo rectángulos redondeados y elipses. Dos o tres tonos por zona (más oscuro abajo y en los laterales, luz arriba), como el torso y la cabeza del concept. Los brillos siempre dentro de la silueta; si hace falta, recortados con `clipPath`.
-6. **Cabeza**. La carcasa más ancha que el marco, el marco claro más grueso y con algo de bisel, y las orejas como cilindros con agujero, como en el concept.
+6. **Cabeza, sin orejas**. Quitar las orejas en todo: `cabeza`, `perfil_cabeza` e icono. En esto nos separamos del concept y del encargo. La carcasa, más ancha que el marco; el marco claro, más grueso y con algo de bisel. Los laterales de la carcasa deben quedar bien rematados, no como si se hubiera borrado algo.
 7. **`gorro_navidad`**. La elipse del brillo se sale del gorro por la izquierda y deja una mancha clara flotando. Recortarla o meterla dentro.
 8. **Perfil**. `perfil_torso` es demasiado estrecho (unos 60 de ancho) y al caminar parece un palo: debe tener unos 110–120 de fondo. `perfil_brazo` y `perfil_antebrazo` más gruesos, y `perfil_mano` acorde con las manos nuevas.
-9. **Icono**. Ahora corta los hombros por abajo. Debe ser solo la cabeza con la antena, centrada y con un margen del 6 %. A 16 y 32 px apenas se reconoce: en esos tamaños del `.ico`, ojos y antena más gruesos y sin brillos. Se mantienen los tamaños actuales del `.ico`.
+9. **Icono**. Ahora corta los hombros por abajo. Debe ser solo la cabeza (sin orejas) con la antena, centrada y con un margen del 6 %. A 16 y 32 px apenas se reconoce: en esos tamaños del `.ico`, ojos y antena más gruesos y sin brillos. Se mantienen los tamaños actuales del `.ico`.
 
 ## Cómo entregarlo
 
