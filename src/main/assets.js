@@ -16,7 +16,7 @@ const ART_REQUIRED = [
 ];
 const ART_OPTIONAL = [
   'gorro_navidad', 'sombrero_bruja', 'antifaz', 'gafas_sol',
-  'perfil_cabeza', 'perfil_torso', 'perfil_brazo', 'perfil_antebrazo', 'perfil_mano', 'perfil_pierna', 'perfil_antena', 'perfil_antena_luz',
+  'perfil_cabeza', 'perfil_torso', 'perfil_brazo', 'perfil_antebrazo', 'perfil_mano', 'perfil_pierna', 'perfil_antena', 'perfil_antena_luz', 'perfil_pantalla',
   'perfil_ojos', 'perfil_ojos_cerrados', 'perfil_ojos_felices', 'perfil_boca', 'perfil_boca_o', 'perfil_boca_hablar',
   'perfil_gorro_navidad', 'perfil_sombrero_bruja', 'perfil_antifaz', 'perfil_gafas_sol',
 ];

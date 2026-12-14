@@ -651,6 +651,16 @@ function drawArt(now, face, openL, openR) {
   ctx.restore();
 }
 
+// Pantalla con el brillo de noche, el arcoíris y apagada al dormir
+function drawArtScreen(name, face, sc) {
+  ctx.save();
+  if (lamp > 0.01) { ctx.shadowColor = `rgba(80,220,120,${0.6 * lamp})`; ctx.shadowBlur = 36 * lamp * L.R * dpr; }
+  if (cfg.rainbow) ctx.filter = `hue-rotate(${hue - 140}deg)`;
+  if (face.sleep) ctx.filter = (ctx.filter === 'none' ? '' : ctx.filter + ' ') + 'brightness(0.6)';
+  Art.draw(ctx, name, sc);
+  ctx.restore();
+}
+
 function drawArtHead(now, face, sc, noFace) {
   const lit = lamp * (face.sleep ? 0.7 : 1);
   // halo de la antena, en la posición girada de la bola
@@ -666,12 +676,7 @@ function drawArtHead(now, face, sc, noFace) {
   Art.draw(ctx, 'cabeza', sc);
   if (noFace) return;
 
-  ctx.save();
-  if (lamp > 0.01) { ctx.shadowColor = `rgba(80,220,120,${0.6 * lamp})`; ctx.shadowBlur = 36 * lamp * L.R * dpr; }
-  if (cfg.rainbow) ctx.filter = `hue-rotate(${hue - 140}deg)`;
-  if (face.sleep) ctx.filter = (ctx.filter === 'none' ? '' : ctx.filter + ' ') + 'brightness(0.6)';
-  Art.draw(ctx, 'pantalla', sc);
-  ctx.restore();
+  drawArtScreen('pantalla', face, sc);
 
   const ex = clamp((look.x - 290) / 22, -13, 13), ey = clamp((look.y - 250) / 22, -10, 10);
   const follow = face.eyes === 'normal' || face.eyes === 'wide';
@@ -738,6 +743,7 @@ function drawArtProfile(now, face, sc) {
   Art.draw(ctx, 'perfil_antena', sc, [334, 150], [334, 150], -antenna);
   if (lamp > 0.01) { ctx.globalAlpha = lamp; Art.draw(ctx, 'perfil_antena_luz', sc, [334, 150], [334, 150], -antenna); ctx.globalAlpha = 1; }
   Art.draw(ctx, 'perfil_cabeza', sc);
+  if (Art.has('perfil_pantalla')) drawArtScreen('perfil_pantalla', face, sc);
   drawProfileFace(now, face, sc);
   ctx.restore();
   arm(P.nearArm, -sw, -sw + 0.3, false);
