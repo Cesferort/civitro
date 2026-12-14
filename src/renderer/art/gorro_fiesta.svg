@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 768">
+<defs>
+<clipPath id="cone"><path d="M 192 162 C 206 110, 214 68, 228 40 C 238 30, 250 36, 256 52 C 276 100, 296 136, 302 152 C 270 166, 220 170, 192 162 Z"/></clipPath>
+</defs>
+<path d="M 198 158 C 174 210, 164 290, 176 352 C 188 374, 236 384, 278 370" fill="none" stroke="#c9bfae" stroke-width="5" stroke-linecap="round"/>
+<path d="M 192 162 C 206 110, 214 68, 228 40 C 238 30, 250 36, 256 52 C 276 100, 296 136, 302 152 C 270 166, 220 170, 192 162 Z" fill="#3d7be0"/>
+<g clip-path="url(#cone)">
+<path d="M 250 50 C 270 90, 292 130, 304 156 L 270 164 C 250 110, 236 70, 250 50 Z" fill="#2c5cb0"/>
+<ellipse cx="224" cy="78" rx="16" ry="22" fill="#fff" fill-opacity="0.22" transform="rotate(-18 224 78)"/>
+<circle cx="236" cy="118" r="10" fill="#f2c94c"/>
+<circle cx="262" cy="96" r="9" fill="#f2c94c"/>
+<circle cx="248" cy="68" r="8" fill="#f2c94c"/>
+<circle cx="274" cy="134" r="9" fill="#f2c94c"/>
+</g>
+<path d="M 192 162 C 206 110, 214 68, 228 40 C 238 30, 250 36, 256 52 C 276 100, 296 136, 302 152 C 270 166, 220 170, 192 162 Z" fill="none" stroke="#0f2326" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="232" cy="34" r="15" fill="#e2557b" stroke="#0f2326" stroke-width="5"/>
+<path d="M 224 46 C 220 58, 226 64, 222 72 M 234 48 C 236 60, 230 66, 236 74 M 244 44 C 250 56, 246 64, 252 70" fill="none" stroke="#e2557b" stroke-width="4" stroke-linecap="round"/>
+</svg>

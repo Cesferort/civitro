@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 768">
+<defs>
+<clipPath id="dome"><path clip-rule="evenodd" d="M 146 162 C 150 108, 200 96, 280 96 C 364 96, 418 108, 420 162 C 390 150, 176 150, 146 162 Z M 360 128 A 16 16 0 1 0 328 128 A 16 16 0 1 0 360 128 Z"/></clipPath>
+</defs>
+<path d="M 230 156 Q 280 186, 348 156 Q 280 168, 230 156 Z" fill="#e6b41a" stroke="#0f2326" stroke-width="6" stroke-linejoin="round"/>
+<path fill="#f2c230" fill-rule="evenodd" d="M 146 162 C 150 108, 200 96, 280 96 C 364 96, 418 108, 420 162 C 390 150, 176 150, 146 162 Z M 360 128 A 16 16 0 1 0 328 128 A 16 16 0 1 0 360 128 Z"/>
+<g clip-path="url(#dome)">
+<path d="M 280 100 C 340 104, 400 124, 418 162 L 280 162 Z" fill="#e0b01a"/>
+<ellipse cx="214" cy="124" rx="36" ry="16" fill="#fff" fill-opacity="0.28"/>
+</g>
+<path d="M 146 162 C 150 108, 200 96, 280 96 C 364 96, 418 108, 420 162 C 390 150, 176 150, 146 162 Z" fill="none" stroke="#0f2326" stroke-width="7" stroke-linejoin="round"/>
+<circle cx="344" cy="128" r="16" fill="none" stroke="#0f2326" stroke-width="6"/>
+<path d="M 266 112 C 266 94, 294 94, 294 112 L 298 152 C 280 162, 262 152, 262 152 Z" fill="#d9a514" stroke="#0f2326" stroke-width="6" stroke-linejoin="round"/>
+</svg>
