@@ -239,7 +239,7 @@ function toLocal(x, y) {
 function overRobot(x, y) {
   if (Bubble.contains(x, y)) return true;
   const p = toLocal(x, y);
-  if (p.x > 92 && p.x < 462 && p.y > 136 && p.y < 372) return true;            // cabeza y orejas
+  if (p.x > 140 && p.x < 420 && p.y > 136 && p.y < 372) return true;           // cabeza
   if (p.x > 140 && p.x < 420 && p.y >= 340 && p.y < 560) return true;           // torso y brazos
   if (p.x > 196 && p.x < 364 && p.y >= 540 && p.y < 660) return true;           // piernas
   return Math.hypot(p.x - 352, p.y - 74) < 30;                                   // antena
@@ -534,20 +534,15 @@ function drawAntenna(now, face) {
 
 function drawHead(now, face) {
   drawAntenna(now, face);
-  // orejas
-  for (const [x, s] of [[146, -1], [412, 1]]) {
-    const away = s * turn > 0 ? Math.abs(turn) : 0;            // la oreja del lado hacia el que camina se esconde
-    ctx.save();
-    ctx.translate(x, 262); ctx.scale(1 - 0.55 * away, 1); ctx.translate(-x, -262);
-    ell(x + s * 6, 262, 36, 44); outlined(C.body);
-    ell(x + s * 14, 262, 20, 28); outlined(C.dark, 5);
-    shine(x + s * 2 - 6, 238, 7, 12, 0.2, 0.12);
-    ctx.restore();
-  }
   // carcasa
   rr(148, 146, 264, 214, 58); outlined(C.body, 8);
   ctx.fillStyle = 'rgba(0,0,0,0.16)'; rr(154, 300, 252, 54, 40); ctx.fill();
   ctx.fillStyle = 'rgba(255,255,255,0.08)'; rr(160, 152, 120, 30, 16); ctx.fill();
+  // laterales más oscuros; al caminar se ve más el del lado contrario
+  for (const [x, side] of [[154, -1], [384, 1]]) {
+    ctx.fillStyle = `rgba(0,0,0,${0.12 + 0.12 * Math.max(0, -side * turn)})`;
+    rr(x, 170, 22, 166, 11); ctx.fill();
+  }
   rr(176, 160, 228, 188, 44); outlined(C.bezel, 6);
   ctx.fillStyle = C.bezelHi; rr(186, 164, 160, 12, 6); ctx.fill();
   drawFace(now, face);
