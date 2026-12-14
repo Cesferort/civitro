@@ -25,7 +25,12 @@ const BODY = ['pierna_izq','pierna_der','cadera','cuello','torso','brazo_izq','a
   'brazo_der','antebrazo_der','mano_der','hombro_der','antena','cabeza','pantalla','ojos','boca'];
 const FACES = [['ojos','boca'],['ojos','boca_hablar'],['ojos_cerrados','boca_dormido'],['ojos_felices','boca_grande'],
   ['ojos_corazon','boca_o'],['ojos_mareados','boca_ondulada'],['ojos_sorpresa','boca_o'],['ojos','boca_lengua']];
-const PROFILE = ['perfil_pierna','perfil_torso','perfil_brazo','perfil_antebrazo','perfil_mano','perfil_cabeza'];
+const PIVOTS_WALK = [[280,404],[280,464],[280,520],[280,540],[280,362],[334,150],[310,248],[260,404],[346,398],[262,540],[316,540]];
+const PROFILE = ['perfil_pierna','perfil_torso','perfil_brazo','perfil_antebrazo','perfil_mano','perfil_antena','perfil_cabeza'];
+// Montaje del paseo en tres cuartos tal como lo hace el programa: [pieza, desplazamiento x, y, más oscura]
+const WALK = [['perfil_brazo',66,-6,1],['perfil_antebrazo',66,-6,1],['perfil_mano',66,-6,1],['perfil_pierna',36,0,1],
+  ['perfil_pierna',-18,0],['perfil_torso',0,0],['perfil_antena',0,0],['perfil_cabeza',0,0],['perfil_ojos',0,0],['perfil_boca',0,0],
+  ['perfil_brazo',-20,0],['perfil_antebrazo',-20,0],['perfil_mano',-20,0]];
 
 function stack(names, w, opts = {}) {
   const d = document.createElement('div');
@@ -33,12 +38,22 @@ function stack(names, w, opts = {}) {
   if (opts.tpl && document.getElementById('tpl').checked) {
     const t = new Image(); t.src = 'plantilla.svg'; t.style.opacity = 0.35; d.appendChild(t);
   }
-  for (const n of names) { const i = new Image(); i.src = ART + n + '.svg'; i.title = n; d.appendChild(i); }
+  for (const n of names) { const i = new Image(); i.onerror = () => i.remove(); i.src = ART + n + '.svg'; i.title = n; d.appendChild(i); }
   if (opts.px && document.getElementById('px').checked) {
-    for (const [x, y] of PIVOTS) {
+    for (const [x, y] of opts.pts || PIVOTS) {
       const p = document.createElement('div'); p.className = 'x';
       p.style.left = x / 512 * 100 + '%'; p.style.top = y / 768 * 100 + '%'; d.appendChild(p);
     }
+  }
+  return d;
+}
+function walk(w, extra = []) {
+  const d = stack([], w);
+  for (const [n, dx, dy, dark] of [...WALK.slice(0, 10), ...extra.map((n) => [n, 0, 0]), ...WALK.slice(10)]) {
+    const i = new Image(); i.onerror = () => i.remove(); i.src = ART + n + '.svg'; i.title = n;
+    i.style.transform = `translate(${dx / 512 * 100}%, ${dy / 768 * 100}%)`;
+    if (dark) i.style.filter = 'brightness(0.72)';
+    d.appendChild(i);
   }
   return d;
 }
@@ -57,7 +72,11 @@ function render() {
   section('Caras', FACES.map(([e, m]) => fig(stack(['antena', 'cabeza', 'pantalla', e, m], 180), e + ' + ' + m)));
   section('Disfraces', ['gorro_navidad', 'sombrero_bruja', 'antifaz', 'gafas_sol']
     .map((a) => fig(stack(['antena', 'cabeza', 'pantalla', 'ojos', 'boca', a], 180), a)));
-  section('Perfil', [stack(PROFILE, 300, { px: true }), ...PROFILE.map((n) => fig(stack([n], 150, { px: true }), n))]);
+  section('Paseo en tres cuartos', [fig(walk(300), 'montado como en el programa'),
+    ...['perfil_gorro_navidad', 'perfil_sombrero_bruja', 'perfil_antifaz', 'perfil_gafas_sol'].map((a) => fig(walk(200, [a]), a)),
+    fig(walk(84), 'tamaño real')]);
+  section('Piezas del paseo', PROFILE.concat(['perfil_ojos', 'perfil_ojos_cerrados', 'perfil_ojos_felices', 'perfil_boca', 'perfil_boca_o', 'perfil_boca_hablar', 'perfil_antena_luz'])
+    .map((n) => fig(stack([n], 150, { px: true, pts: PIVOTS_WALK }), n)));
   section('Tamaño real (unos 250 px de alto en pantalla) y la mitad', [stack(BODY, 167), stack(BODY, 84)]);
   const icons = [256, 48, 32, 16].map((s) => { const i = new Image(); i.src = '../../icon.png'; i.width = s; i.style.margin = '4px'; return i; });
   section('Icono', icons);

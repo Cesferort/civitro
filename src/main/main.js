@@ -333,8 +333,9 @@ if (!app.requestSingleInstanceLock()) {
     social = createSocial({ getName: nickname, enabled: () => cfg.load().social, onPeer, version: app.getVersion() });
     createWindow();
 
-    const icon = nativeImage.createFromPath(path.join(ROOT, 'icon.png')).resize({ width: 16, height: 16 });
-    tray = new Tray(icon);
+    // El .ico trae versiones dibujadas a 16, 24 y 32 px; Windows elige la que toca según el escalado
+    const ico = path.join(ROOT, 'build', 'icon.ico');
+    tray = new Tray(fs.existsSync(ico) ? ico : nativeImage.createFromPath(path.join(ROOT, 'icon.png')).resize({ width: 16, height: 16 }));
     tray.setToolTip('Civitro');
     tray.on('click', () => {
       if (hiddenByUser) { toggleHidden(); return; }

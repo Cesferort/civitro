@@ -82,6 +82,8 @@ Entre paréntesis, el punto de giro en coordenadas del lienzo. Las piezas sin pu
 
 **De perfil, para caminar** (opcional, segunda fase)
 
+> Sustituido por el paseo en tres cuartos de `REVISION-3.md`, que manda sobre esta tabla.
+
 Mismo lienzo, mirando hacia la **derecha** del espectador. El código lo voltea para caminar hacia la izquierda.
 
 | Archivo | Giro |

@@ -33,6 +33,7 @@
     "files": [
       "src/**/*",
       "icon.png",
+      "build/icon.ico",
       "package.json",
       "!node_modules/koffi/src/**",
       "!node_modules/koffi/doc/**",

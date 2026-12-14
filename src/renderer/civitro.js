@@ -699,49 +699,81 @@ function drawArtHead(now, face, sc, noFace) {
   drawAccessory(now, sc);
 }
 
-// De perfil (si existe ese arte): mirando a la derecha, volteado para la izquierda
+// Paseo en tres cuartos (arte perfil_*): mirando a la derecha, volteado para la izquierda.
+// Brazos y piernas se dibujan en 280,y y aquí se llevan a su sitio: el lado cercano delante, el lejano detrás y más oscuro.
+const PROFILE = { nearArm: [-20, 0], farArm: [66, -6], nearLeg: [-18, 0], farLeg: [36, 0], screenX: 310 };
+// El juego de perfil anterior (sin perfil_antena) tenía brazos y piernas en el mismo punto
+const PROFILE_OLD = { nearArm: [0, 0], farArm: [0, 0], nearLeg: [0, 0], farLeg: [0, 0], screenX: 308 };
+
 function drawArtProfile(now, face, sc) {
+  const P = Art.has('perfil_antena') ? PROFILE : PROFILE_OLD;
+  profilePart.screenX = P.screenX;
   ctx.save();
   if (turn < 0) { ctx.translate(OX * 2, 0); ctx.scale(-1, 1); }
   const sw = Math.sin(walkPh) * 0.5;
   const far = 'brightness(0.72)';
-  const arm = (a1, a2, dark) => {
+  const arm = (off, a1, a2, dark) => {
+    ctx.save();
+    ctx.translate(off[0], off[1]);
     if (dark) ctx.filter = far;
     const S = [280, 404], E = [280 + Math.sin(a1) * 60, 404 + Math.cos(a1) * 60];
     Art.draw(ctx, 'perfil_brazo', sc, S, S, a1);
     Art.draw(ctx, 'perfil_antebrazo', sc, [280, 464], E, a2);
     Art.draw(ctx, 'perfil_mano', sc, [280, 520], [E[0] + Math.sin(a2) * 56, E[1] + Math.cos(a2) * 56], a2);
-    ctx.filter = 'none';
+    ctx.restore();
   };
-  arm(sw, sw + 0.3, true);
-  ctx.filter = far; Art.draw(ctx, 'perfil_pierna', sc, [280, 540], [280, 540], -sw); ctx.filter = 'none';
-  Art.draw(ctx, 'perfil_pierna', sc, [280, 540], [280, 540], sw);
+  const leg = (off, a, dark) => {
+    ctx.save();
+    ctx.translate(off[0], off[1]);
+    if (dark) ctx.filter = far;
+    Art.draw(ctx, 'perfil_pierna', sc, [280, 540], [280, 540], a);
+    ctx.restore();
+  };
+  arm(P.farArm, sw, sw + 0.3, true);
+  leg(P.farLeg, -sw, true);
+  leg(P.nearLeg, sw, false);
   Art.draw(ctx, 'perfil_torso', sc);
   ctx.save();
   ctx.translate(280, 362); ctx.rotate(-0.04); ctx.translate(-280, -362);
+  Art.draw(ctx, 'perfil_antena', sc, [334, 150], [334, 150], -antenna);
+  if (lamp > 0.01) { ctx.globalAlpha = lamp; Art.draw(ctx, 'perfil_antena_luz', sc, [334, 150], [334, 150], -antenna); ctx.globalAlpha = 1; }
   Art.draw(ctx, 'perfil_cabeza', sc);
   drawProfileFace(now, face, sc);
   ctx.restore();
-  arm(-sw, -sw + 0.3, false);
+  arm(P.nearArm, -sw, -sw + 0.3, false);
   ctx.restore();
 }
 
-// La cara y los disfraces de frente, estrechados para que quepan en la cabeza de perfil.
-// Pantalla de perfil centrada en x=308, cabeza en x=298.
+// Cara y disfraz en tres cuartos. Si falta la pieza perfil_*, se usa la de frente estrechada sobre la pantalla.
+const PROFILE_FACE = {
+  eyes: { normal: 'perfil_ojos', wide: 'perfil_ojos', closed: 'perfil_ojos_cerrados', happy: 'perfil_ojos_felices' },
+  mouth: { smile: 'perfil_boca', grin: 'perfil_boca', o: 'perfil_boca_o', talk: 'perfil_boca_hablar' },
+};
 function squeeze(cx, from, k) { ctx.translate(cx, 0); ctx.scale(k, 1); ctx.translate(-from, 0); }
+function profilePart(own, front, blink) {
+  ctx.save();
+  if (own && Art.has(own)) {
+    if (blink) { ctx.translate(0, 248); ctx.scale(1, blink); ctx.translate(0, -248); }
+    Art.draw(ctx, own, profilePart.sc);
+  } else {
+    squeeze(profilePart.screenX, 290, 0.6);
+    if (blink) { ctx.translate(0, 248); ctx.scale(1, blink); ctx.translate(0, -248); }
+    Art.draw(ctx, front, profilePart.sc);
+  }
+  ctx.restore();
+}
 function drawProfileFace(now, face, sc) {
-  ctx.save();
-  squeeze(308, 290, 0.5);
-  ctx.save();
-  if (face.eyes === 'normal' || face.eyes === 'wide') { ctx.translate(0, 248); ctx.scale(1, Math.max(0.08, face.open)); ctx.translate(0, -248); }
-  Art.draw(ctx, FACE_ART.eyes[face.eyes] || 'ojos', sc);
-  ctx.restore();
-  Art.draw(ctx, Bubble.visible() && Math.floor(now / 90) % 2 ? 'boca_hablar' : FACE_ART.mouth[face.mouth] || 'boca', sc);
-  ctx.restore();
+  profilePart.sc = sc;
+  const blink = face.eyes === 'normal' || face.eyes === 'wide' ? Math.max(0.08, face.open) : 0;
+  profilePart(PROFILE_FACE.eyes[face.eyes], FACE_ART.eyes[face.eyes] || 'ojos', blink);
+  const talking = Bubble.visible() && Math.floor(now / 90) % 2;
+  profilePart(talking ? 'perfil_boca_hablar' : PROFILE_FACE.mouth[face.mouth], talking ? 'boca_hablar' : FACE_ART.mouth[face.mouth] || 'boca');
   if (!season) return;
+  const own = 'perfil_' + ACCESSORY_ART[season];
+  if (Art.has(own)) { Art.draw(ctx, own, sc); return; }
   ctx.save();
   if (season === 'navidad' || season === 'halloween') squeeze(298, 280, 0.66);
-  else squeeze(308, 290, 0.5);
+  else squeeze(profilePart.screenX, 290, 0.6);
   const t = turn; turn = 0;                                      // el dibujo por código no debe desplazarse otra vez
   drawAccessory(now, sc);
   turn = t;
