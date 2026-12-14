@@ -9,7 +9,8 @@
   "private": true,
   "scripts": {
     "start": "electron .",
-    "dist": "node build/dist.js"
+    "dist": "node build/dist.js",
+    "test": "node --test"
   },
   "dependencies": {
     "koffi": "^2.9.0"

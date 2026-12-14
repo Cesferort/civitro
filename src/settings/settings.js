@@ -28,7 +28,15 @@ citySel.add(new Option('Otro (coordenadas)', ''));
 
 function render(c) {
   $('size').value = c.size; $('sizeVal').textContent = Math.round(c.size * 100) + ' %';
-  for (const k of ['onTop', 'rainbow', 'walk', 'climb', 'hideFullscreen', 'watchApps', 'sound', 'seasonal', 'hotkey', 'social', 'gitWatch']) $(k).checked = !!c[k];
+  for (const k of ['onTop', 'rainbow', 'walk', 'climb', 'hideFullscreen', 'watchApps', 'sound', 'seasonal', 'hotkey', 'social', 'gitWatch', 'updates', 'ghWatch']) $(k).checked = !!c[k];
+  if (document.activeElement !== $('birthday')) $('birthday').value = c.birthday ? `${new Date().getFullYear()}-${c.birthday}` : '';
+  if (document.activeElement !== $('leaveFriday')) $('leaveFriday').value = c.leaveFriday || '15:00';
+  if (document.activeElement !== $('breakMins')) $('breakMins').value = c.breakMins;
+  const gh = c.github || {};
+  $('ghText').textContent = gh.user ? `Conectado como ${gh.user}.` + (gh.latest ? ` Hay una versión nueva: ${gh.latest.version}.` : '')
+    : gh.error === 'sin token' ? 'Sin token. Si tienes la CLI de GitHub (gh) con sesión iniciada, se usa la suya. Si no, crea uno con permiso de lectura de repositorios y acciones.'
+    : gh.error ? `No se puede hablar con GitHub (${gh.error}).` : 'Se comprueba al minuto de arrancar y luego cada pocos minutos.';
+  $('ghSave').textContent = gh.hasToken ? 'Cambiar' : 'Guardar';
   $('meeting').value = c.meeting;
   $('meetingText').textContent = c.inMeeting ? 'Ahora mismo hay micro o cámara en uso.' : '';
   if (c.defaultNick) $('nickname').placeholder = c.defaultNick;
@@ -64,12 +72,21 @@ window.ajustes.onConfig(render);
 
 $('size').addEventListener('input', (e) => { $('sizeVal').textContent = Math.round(e.target.value * 100) + ' %'; });
 $('size').addEventListener('change', (e) => set({ size: Number(e.target.value) }));
-for (const k of ['onTop', 'rainbow', 'walk', 'climb', 'hideFullscreen', 'watchApps', 'sound', 'autostart', 'seasonal', 'hotkey', 'social', 'gitWatch']) {
+for (const k of ['onTop', 'rainbow', 'walk', 'climb', 'hideFullscreen', 'watchApps', 'sound', 'autostart', 'seasonal', 'hotkey', 'social', 'gitWatch', 'updates', 'ghWatch']) {
   $(k).addEventListener('change', (e) => set({ [k]: e.target.checked }));
 }
 $('chatter').addEventListener('change', (e) => { set({ chatter: Number(e.target.value) }); window.ajustes.test('talk'); });
 $('volume').addEventListener('change', (e) => set({ volume: Number(e.target.value) }));
 $('testSound').addEventListener('click', () => window.ajustes.test('sound'));
+$('birthday').addEventListener('change', (e) => set({ birthday: e.target.value ? e.target.value.slice(5) : '' }));
+$('leaveFriday').addEventListener('change', (e) => set({ leaveFriday: e.target.value || '15:00' }));
+$('breakMins').addEventListener('change', (e) => set({ breakMins: Math.max(0, Math.min(240, Number(e.target.value) || 0)) }));
+// Un token vacío borra el guardado
+$('ghSave').addEventListener('click', async () => {
+  const ok = await window.ajustes.token($('ghToken').value);
+  $('ghToken').value = '';
+  $('ghText').textContent = ok ? 'Guardado. Comprobando…' : 'Windows no deja cifrar el token en este equipo; no se ha guardado.';
+});
 
 function quiet() {
   set({ quiet: { on: $('quietOn').checked, from: $('quietFrom').value || '22:00', to: $('quietTo').value || '08:00' } });

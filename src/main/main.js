@@ -1,4 +1,4 @@
-const { app, BrowserWindow, screen, ipcMain, Menu, Tray, nativeImage, dialog, powerMonitor, globalShortcut } = require('electron');
+const { app, BrowserWindow, screen, ipcMain, Menu, Tray, nativeImage, dialog, powerMonitor, globalShortcut, shell, safeStorage } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -11,12 +11,13 @@ const { createMover } = require('./mover');
 const { createWatcher } = require('./watcher');
 const { createMeetingWatch } = require('./meeting');
 const { createSocial } = require('./social');
-const { createGitWatch } = require('./gitwatch');
+const { createGitWatch, findRepos } = require('./gitwatch');
+const { createGitHub } = require('./github');
 
 const ROOT = path.join(__dirname, '..', '..');
 const HOTKEY = 'Control+Alt+C';
 let win = null, settingsWin = null, tray = null;
-let mover = null, watcher = null, meeting = null, social = null, git = null;
+let mover = null, watcher = null, meeting = null, social = null, git = null, github = null;
 let ignoring = true;
 let hiddenByFullscreen = false, hiddenByUser = false, hiddenByMeeting = false, isHidden = false;
 let rendererState = { sleeping: false, busy: false };
@@ -25,10 +26,12 @@ let lastSent = '';
 let art = { active: false, missing: [], parts: {} };
 
 // Medidas de la ventana según el tamaño elegido. El dibujo está hecho en unidades de ~512x768.
+// Al 100 % mide unos 150 px de alto; la ventana deja sitio encima para el bocadillo.
+const SCALE = 0.62;
 function layout() {
-  const size = cfg.load().size;
+  const size = cfg.load().size * SCALE;
   const R = 0.42 * size;
-  const W = Math.max(300, Math.round(270 * size));
+  const W = Math.max(280, Math.round(270 * size));
   const CY = Math.round(570 * R + 130);          // línea de apoyo, medida desde arriba
   return { size, R, W, CY, H: CY + Math.round(118 * R) + 8, bodyH: 570 * R, halfW: 80 * size };
 }
@@ -52,13 +55,36 @@ function status() {
   return {
     lights: !!lights, muteUntil, inMeeting: meeting ? meeting.active : false,
     peers: social ? social.peers() : [], art: { active: art.active, missing: art.missing },
+    github: github ? { ...github.status(), hasToken: !!cfg.load().ghTokenEnc, latest: github.latest() } : {},
   };
 }
+// La configuración sin el token
+function publicCfg() {
+  const { ghTokenEnc, ...c } = cfg.load();
+  return c;
+}
 function sendConfig() {
-  const c = cfg.load();
+  const c = publicCfg();
   send('config', { ...c, layout: layout(), ...status() });
   if (settingsWin && !settingsWin.isDestroyed()) settingsWin.webContents.send('config', { ...c, ...status(), sunTimes: sunInfo() });
 }
+
+// ---------- token de GitHub ----------
+function getToken() {
+  const enc = cfg.load().ghTokenEnc;
+  if (!enc || !safeStorage.isEncryptionAvailable()) return '';
+  try { return safeStorage.decryptString(Buffer.from(enc, 'base64')); } catch { return ''; }
+}
+function setToken(t) {
+  t = String(t || '').trim();
+  if (t && !safeStorage.isEncryptionAvailable()) return false;
+  cfg.save({ ghTokenEnc: t ? safeStorage.encryptString(t).toString('base64') : '' });
+  cfg.flush();
+  github.reset();
+  setTimeout(sendConfig, 4000);
+  return true;
+}
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
 // ---------- bucle ----------
 // Va rápido solo cuando hace falta: moviéndose o con el ratón cerca. Dormido apenas consulta.
@@ -178,6 +204,7 @@ function onGit(kind, data) {
   emit('git', { kind, friday, ...data });
   if (kind === 'forcepush') social.send('forcepush', { repo: data.repo });
   else if (kind === 'push' && friday) social.send('fridaypush', { repo: data.repo });
+  else if (kind === 'push') social.send('ball', { repo: data.repo });
 }
 function onMoverEvent(type, data) {
   emit(type, data);
@@ -234,6 +261,7 @@ function applyConfig(patch) {
   if (changed('social')) { if (patch.social) social.start(); else social.stop(true); }
   else if (changed('nickname')) social.restart();
   if (changed('gitWatch') || changed('gitRoots')) git.start();
+  if (changed('ghWatch') || changed('updates')) github.reset();
   if (['lat', 'lon', 'lightOffset'].some(changed)) updateLights(); else sendConfig();
 }
 
@@ -261,7 +289,9 @@ function buildMenu() {
   const c = cfg.load();
   const muted = Date.now() < muteUntil;
   const peers = social.peers();
+  const latest = github.latest();
   return Menu.buildFromTemplate([
+    ...(latest ? [{ label: `Descargar Civitro ${latest.version}`, click: () => shell.openExternal(latest.url) }, { type: 'separator' }] : []),
     { label: 'Di algo', click: () => emit('poke-talk') },
     {
       label: 'Gestos', submenu: [
@@ -270,6 +300,7 @@ function buildMenu() {
         { label: 'Voltereta', click: () => send('gesture', 'flip') },
         { label: 'Mirar la hora', click: () => send('gesture', 'watch') },
         { label: 'Bostezar', click: () => send('gesture', 'yawn') },
+        { label: 'Estirarse', click: () => send('gesture', 'stretch') },
       ],
     },
     { label: 'Bájate de ahí', enabled: mover.surfaceKind() === 'win', click: () => mover.toFloor() },
@@ -278,6 +309,7 @@ function buildMenu() {
     { label: 'Subirse a las ventanas', type: 'checkbox', checked: c.climb, enabled: win32.available(), click: (i) => applyConfig({ climb: i.checked }) },
     { label: muted ? 'Quitar silencio' : 'Silencio durante 1 hora', click: () => { muteUntil = muted ? 0 : Date.now() + 3600000; sendConfig(); if (!muted) emit('muted'); } },
     { label: c.hotkey ? 'Esconder (Ctrl+Alt+C)' : 'Esconder', click: toggleHidden },
+    { label: 'Hoy hay despliegue', type: 'checkbox', checked: c.deployDay === today(), click: (i) => applyConfig({ deployDay: i.checked ? today() : '' }) },
     {
       label: peers.length ? `En la red (${peers.length})` : 'En la red: nadie',
       enabled: c.social && peers.length > 0,
@@ -303,12 +335,13 @@ ipcMain.on('drag-end', () => mover.dragEnd());
 ipcMain.on('menu', () => buildMenu().popup({ window: win }));
 ipcMain.on('state', (_e, st) => { rendererState = { ...rendererState, ...st }; });
 ipcMain.handle('settings:get', () => ({
-  ...cfg.load(), ...status(), autostart: autostartOn(), sunTimes: sunInfo(),
+  ...publicCfg(), ...status(), autostart: autostartOn(), sunTimes: sunInfo(),
   win32: win32.available(), version: app.getVersion(), defaultNick: os.userInfo().username, defaultRoots: gitRoots(),
 }));
 ipcMain.on('settings:set', (_e, patch) => applyConfig(patch));
 ipcMain.on('settings:test', (_e, what) => emit('test', { what }));
 ipcMain.on('settings:phrases', () => assets.openPhrases());
+ipcMain.handle('settings:token', (_e, t) => setToken(t));
 ipcMain.handle('settings:pick-folder', async () => {
   const r = await dialog.showOpenDialog(settingsWin, { properties: ['openDirectory'], title: 'Carpeta con repositorios' });
   return r.canceled ? null : r.filePaths[0];
@@ -349,6 +382,12 @@ if (!app.requestSingleInstanceLock()) {
     meeting.start();
     git = createGitWatch({ roots: gitRoots, enabled: () => cfg.load().gitWatch, onEvent: onGit });
     git.start();
+    github = createGitHub({
+      getToken, findRepos: () => findRepos(gitRoots()), version: app.getVersion(),
+      updatesOn: () => cfg.load().updates, workOn: () => cfg.load().ghWatch,
+      onEvent: (type, data) => { emit(type, data); sendConfig(); },
+    });
+    github.start();
     social.start();
     assets.watchPhrases((p) => send('assets', { phrases: p }));
     applyHotkey();
@@ -365,10 +404,25 @@ if (!app.requestSingleInstanceLock()) {
       const idle = powerMonitor.getSystemIdleTime();
       if (idle > 600) wasIdle = Math.max(wasIdle, idle);
       else if (wasIdle && idle < 5) { if (!lockedAt) emit('back', { mins: Math.round(wasIdle / 60) }); wasIdle = 0; }
+      checkBreak(idle);
     }, 3000);
   });
 }
 let lockedAt = 0, wasIdle = 0;
+
+// Pausas: con cinco minutos sin tocar nada cuenta como descanso.
+// Tras los minutos elegidos de trabajo seguido lo propone, y vuelve a insistir cada 20 minutos.
+let workingSince = Date.now(), lastBreakHint = 0;
+function checkBreak(idle) {
+  const now = Date.now();
+  if (idle >= 300 || lockedAt) { workingSince = now; lastBreakHint = 0; return; }
+  const mins = cfg.load().breakMins;
+  if (!mins || isHidden || (meeting && meeting.active) || inQuietHours()) return;
+  if (now - workingSince > mins * 60000 && now - lastBreakHint > 20 * 60000) {
+    lastBreakHint = now;
+    emit('break', { mins: Math.round((now - workingSince) / 60000) });
+  }
+}
 
 app.on('window-all-closed', () => app.quit());
 app.on('will-quit', () => globalShortcut.unregisterAll());
@@ -377,5 +431,6 @@ app.on('before-quit', () => {
   if (watcher) watcher.stop();
   if (meeting) meeting.stop();
   if (git) git.stop();
+  if (github) github.stop();
   if (social) social.stop(true);
 });

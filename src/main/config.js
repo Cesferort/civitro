@@ -26,6 +26,13 @@ const DEFAULTS = {
   gitWatch: true,
   gitRoots: [],            // vacío = %USERPROFILE%\source\repos
   seasonal: true,
+  birthday: '',            // MM-DD
+  deployDay: '',           // AAAA-MM-DD del día marcado como de despliegue
+  leaveFriday: '15:00',
+  breakMins: 55,           // minutos seguidos de trabajo antes de proponer una pausa; 0 = nunca
+  updates: true,
+  ghWatch: true,
+  ghTokenEnc: '',          // token de GitHub cifrado con DPAPI
 };
 
 const file = () => path.join(app.getPath('userData'), 'config.json');

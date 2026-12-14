@@ -26,7 +26,7 @@ En dos cosas nos separamos del concept: **no tiene orejas**, y la cabeza es **un
   | Antena y punto del logo | `#f07f2a` |
   | Ojos | `#0b1a1a` con brillo crema |
 
-- En pantalla mide unos 250 px de alto. Nada de detalles que desaparezcan a ese tamaño.
+- En pantalla mide unos 150 px de alto (entre 105 y 240 según el tamaño elegido en Ajustes). Nada de detalles que desaparezcan a ese tamaño.
 
 ## Formato
 
@@ -65,6 +65,9 @@ Van encima de la cara y giran con la cabeza.
 | `sombrero_bruja` | Del 25 de octubre al 1 de noviembre | |
 | `antifaz` | Semana de Carnaval | |
 | `gafas_sol` | Agosto | |
+| `gorro_fiesta` | El cumpleaños de cada uno (Ajustes) | Manda sobre los demás |
+| `casco_obra` | El día marcado como de despliegue (menú) | Manda sobre los de temporada |
+| `sombrero_paja` | Viernes desde la hora de salida (Ajustes) | Solo si no toca otro |
 
 ## Paseo en tres cuartos (opcional)
 
@@ -80,7 +83,7 @@ Al caminar se usa una vista en tres cuartos, girada unos 35° hacia la derecha d
 | `perfil_pierna` | Una pierna con la bota hacia la derecha, en x = 280 | 280,540 |
 | `perfil_ojos`, `perfil_ojos_cerrados`, `perfil_ojos_felices` | Par de ojos centrado en 310,248; el lejano, más estrecho | — |
 | `perfil_boca`, `perfil_boca_o`, `perfil_boca_hablar` | Hacia 316,300 | — |
-| `perfil_gorro_navidad`, `perfil_sombrero_bruja`, `perfil_antifaz`, `perfil_gafas_sol` | Los disfraces girados | — |
+| `perfil_gorro_navidad`, `perfil_sombrero_bruja`, `perfil_antifaz`, `perfil_gafas_sol`, `perfil_gorro_fiesta`, `perfil_casco_obra`, `perfil_sombrero_paja` | Los disfraces girados | — |
 
 Brazos y piernas se dibujan en x = 280 y el programa los lleva a su sitio. El torso tiene que encajar en estos puntos:
 
@@ -105,3 +108,4 @@ Si falta una cara o un disfraz de tres cuartos, el programa estrecha la versión
 - Solo se tocan `src/renderer/art/` y, si cambia el icono, `icon.png` y `build/icon.ico`.
 - Mismos nombres, lienzo y puntos de giro. Una pieza nueva que el programa todavía no conozca hay que pedirla antes en el código.
 - Antes del PR, revisar `hoja.html` (también a tamaño real) y `npm start`: clic derecho → Gestos, y dejarlo pasear hacia los dos lados.
+- `npm test` comprueba que estén todas las piezas obligatorias, que todas usen el lienzo y que no haya archivos con nombres que el programa no conoce. GitHub lo pasa también en el PR.

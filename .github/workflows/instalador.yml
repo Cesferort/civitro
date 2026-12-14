@@ -18,7 +18,13 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm test
+      # Si el repo tiene los secretos CSC_LINK (certificado .pfx en base64) y CSC_KEY_PASSWORD,
+      # electron-builder firma el instalador y Windows deja de avisar al instalarlo.
       - run: npm run dist
+        env:
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
       - uses: actions/upload-artifact@v4
         with:
           name: Civitro-Setup

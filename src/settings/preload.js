@@ -6,5 +6,6 @@ contextBridge.exposeInMainWorld('ajustes', {
   test: (what) => ipcRenderer.send('settings:test', what),
   phrases: () => ipcRenderer.send('settings:phrases'),
   pickFolder: () => ipcRenderer.invoke('settings:pick-folder'),
+  token: (t) => ipcRenderer.invoke('settings:token', t),
   onConfig: (cb) => ipcRenderer.on('config', (_e, d) => cb(d)),
 });

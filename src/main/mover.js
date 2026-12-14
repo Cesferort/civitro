@@ -90,6 +90,7 @@ function createMover({ getWin, layout, cfg, emit, ownHwnds }) {
     if (reason) emit('fall', { reason });
     s.surface = null;
     s.vx = vx; s.vy = vy;
+    s.bounced = false;
     refreshEdges();
     setMode('fall');
   }
@@ -228,7 +229,15 @@ function createMover({ getWin, layout, cfg, emit, ownHwnds }) {
           const hit = s.edges.find((e) => y0 <= e.y && s.y >= e.y && freeAt(e, s.x));
           if (hit) { s.y = hit.y; land({ kind: 'win', hwnd: hit.hwnd, title: hit.title }, s.vy); place(); break; }
           const f = floorOf(s.x, y0);
-          if (s.y >= f.y) { s.y = f.y; s.x = Math.min(Math.max(s.x, f.x0), f.x1); land({ kind: 'floor' }, s.vy); }
+          if (s.y >= f.y) {
+            s.y = f.y; s.x = Math.min(Math.max(s.x, f.x0), f.x1);
+            // contra el suelo y con fuerza rebota una vez antes de quedarse quieto
+            if (s.vy > 900 && !s.bounced) {
+              s.bounced = true;
+              emit('bounce', { speed: s.vy });
+              s.vy = -s.vy * 0.32; s.vx *= 0.7;
+            } else land({ kind: 'floor' }, s.vy);
+          }
         }
         place();
         break;

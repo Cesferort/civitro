@@ -51,25 +51,12 @@ const pose = { L1: -0.2, L2: -0.05, R1: 0.42, R2: -0.75, legL: 0, legR: 0, head:
 const zzz = [];
 const SLEEP_MS = 45000;
 let turn = 0, yawned = false, season = currentSeason();
-setInterval(() => { season = currentSeason(); }, 3600000);
+setInterval(() => { season = currentSeason(); }, 60000);
 
-// Temporadas para los accesorios
-function easter(y) {
-  const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4;
-  const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
-  const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
-  const month = Math.floor((h + l - 7 * m + 114) / 31), day = ((h + l - 7 * m + 114) % 31) + 1;
-  return new Date(y, month - 1, day);
-}
+// Disfraz del día (cumpleaños, despliegue, temporada o viernes por la tarde)
 function currentSeason(d = new Date()) {
   if (cfg && cfg.seasonal === false) return null;
-  const m = d.getMonth() + 1, day = d.getDate();
-  if ((m === 12) || (m === 1 && day <= 6)) return 'navidad';
-  if ((m === 10 && day >= 25) || (m === 11 && day === 1)) return 'halloween';
-  if (m === 8) return 'verano';
-  const e = easter(d.getFullYear()).getTime(), t = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-  if (t >= e - 52 * 864e5 && t <= e - 46 * 864e5) return 'carnaval';
-  return null;
+  return Calendar.costume(d, cfg || {});
 }
 
 const isQuiet = () => {
@@ -148,6 +135,7 @@ api.onEvent((e) => {
       }, 600);
       break;
     case 'peer':
+      if (e.kind === 'ball') { throwBall(e.name); break; }
       if (LINES['peer_' + e.kind] && !asleep) {
         Sound.ping();
         Chatter.say('peer_' + e.kind, { name: e.name, repo: e.repo || '' }, { important: e.kind !== 'hello' && e.kind !== 'bye' });
@@ -172,7 +160,30 @@ api.onEvent((e) => {
         if (!Bubble.visible()) Chatter.say('landHard', {}, { solicited: true });
       } else if (e.speed > 500) { boing = 1.2; Sound.land(0.5); } else { boing = 0.8; Sound.land(0.2); }
       break;
+    case 'bounce': boing = 1.4; Sound.land(0.7); break;
     case 'fall': Chatter.say('fall_' + e.reason, {}, { solicited: true }); break;
+    case 'update':
+      wake(true); startGesture('wave');
+      Chatter.say('update', { version: e.version }, { important: true });
+      break;
+    case 'ci':
+      wake(true);
+      if (e.result === 'fail') { dizzyUntil = performance.now() + 1500; Sound.grumble(); } else startGesture('dance');
+      Chatter.say(e.result === 'fail' ? 'ciFail' : 'ciFixed', { repo: e.repo, branch: e.branch }, { important: true });
+      break;
+    case 'review':
+      wake(true); startGesture('wave');
+      Chatter.say('review', { repo: e.repo, author: e.author || 'alguien', n: e.number }, { important: true });
+      break;
+    case 'reviewPending': Chatter.say('reviewPending', { n: e.count }, { important: true }); break;
+    case 'approved':
+      wake(true); startGesture('dance');
+      Chatter.say('approved', { repo: e.repo, n: e.number }, { important: true });
+      break;
+    case 'break':
+      wake(true); startGesture('stretch');
+      setTimeout(() => Chatter.say('break', { mins: e.mins }, { important: true }), 700);
+      break;
     case 'climb': if (Math.random() < 0.4) Chatter.say('climb'); break;
     case 'ride': if (Math.random() < 0.4) { Chatter.say('ride', {}, { important: true }); Sound.whee(); } break;
     case 'thrown': Chatter.say('thrown', {}, { solicited: true }); break;
@@ -219,7 +230,7 @@ function startGesture(type) {
   if (gesture && gesture.type === 'flip') return;
   const still = motion.mode === 'stand' || motion.mode === 'sit';
   if (type === 'trip' ? motion.mode !== 'walk' : !still && type !== 'wave') return;
-  const dur = { wave: 2200, dance: 3800, flip: 1200, watch: 2800, yawn: 2600, sneeze: 1500, trip: 1000 }[type] || 2000;
+  const dur = { wave: 2200, dance: 3800, flip: 1200, watch: 2800, yawn: 2600, stretch: 2800, sneeze: 1500, trip: 1000 }[type] || 2000;
   gesture = { type, t0: performance.now(), dur };
   if (type === 'wave') lastWave = performance.now();
   if (type === 'flip') { tongueUntil = performance.now() + dur + 1800; Sound.jump(); }
@@ -549,7 +560,11 @@ function drawHead(now, face) {
 }
 
 // ---------- accesorios de temporada ----------
-const ACCESSORY_ART = { navidad: 'gorro_navidad', halloween: 'sombrero_bruja', carnaval: 'antifaz', verano: 'gafas_sol' };
+const ACCESSORY_ART = {
+  navidad: 'gorro_navidad', halloween: 'sombrero_bruja', carnaval: 'antifaz', verano: 'gafas_sol',
+  cumple: 'gorro_fiesta', despliegue: 'casco_obra', viernes: 'sombrero_paja',
+};
+const HATS = ['navidad', 'halloween', 'cumple', 'despliegue', 'viernes'];
 
 function drawAccessory(now, sc) {
   if (!season) return;
@@ -582,6 +597,20 @@ function drawAccessory(now, sc) {
     for (const x of [246, 334]) { rr(x - 34 + fx, 226, 68, 44, 16); outlined('#121a1a', 5); shine(x - 16 + fx, 236, 12, 5, -0.2, 0.35); }
     ctx.strokeStyle = C.line; ctx.lineWidth = 6;
     ctx.beginPath(); ctx.moveTo(280 + fx, 240); ctx.quadraticCurveTo(290 + fx, 232, 300 + fx, 240); ctx.stroke();
+  } else if (season === 'cumple') {
+    // cucurucho de fiesta a la izquierda de la antena
+    ctx.beginPath(); ctx.moveTo(190, 156); ctx.lineTo(244, 22); ctx.lineTo(304, 156); ctx.closePath(); outlined('#3d7be0', 6);
+    ctx.fillStyle = '#f2c94c'; for (const [x, y] of [[230, 128], [262, 104], [246, 70], [280, 140]]) { ell(x, y, 7, 7); ctx.fill(); }
+    ell(244, 20, 16, 16); outlined('#e2557b', 5);
+  } else if (season === 'despliegue') {
+    ctx.beginPath(); ctx.ellipse(280, 160, 126, 58, 0, Math.PI, 0); ctx.closePath(); outlined('#f2c230', 6);
+    rr(266, 104, 28, 56, 10); ctx.fillStyle = '#d9a514'; ctx.fill();
+    rr(134, 148, 292, 22, 10); outlined('#f2c230', 6);
+    shine(214, 128, 26, 9, -0.3, 0.35);
+  } else if (season === 'viernes') {
+    ell(280, 154, 172, 26); outlined('#e8c872', 6);
+    rr(198, 92, 164, 66, 30); outlined('#e8c872', 6);
+    rr(200, 128, 160, 16, 4); ctx.fillStyle = '#d63b3b'; ctx.fill();
   }
   ctx.restore();
 }
@@ -778,7 +807,7 @@ function drawProfileFace(now, face, sc) {
   const own = 'perfil_' + ACCESSORY_ART[season];
   if (Art.has(own)) { Art.draw(ctx, own, sc); return; }
   ctx.save();
-  if (season === 'navidad' || season === 'halloween') squeeze(298, 280, 0.66);
+  if (HATS.includes(season)) squeeze(298, 280, 0.66);
   else squeeze(profilePart.screenX, 290, 0.6);
   const t = turn; turn = 0;                                      // el dibujo por código no debe desplazarse otra vez
   drawAccessory(now, sc);
@@ -882,6 +911,14 @@ function frame(now) {
       openL = openR = q > 0.5;
       sy += 0.06 * q; sx -= 0.03 * q;
       face.eyes = 'closed'; face.mouth = 'yawn'; face.yawn = q; k = 0.15;
+    } else if (gesture.type === 'stretch') {
+      // brazos arriba y abiertos en V, de puntillas
+      const q = Math.sin(Math.min(1, t * 1.1) * Math.PI);
+      T.L1 = -0.2 - 2.05 * q; T.L2 = -0.05 - 2.45 * q; T.R1 = 0.2 + 2.05 * q; T.R2 = 0.05 + 2.45 * q;
+      openL = openR = q > 0.4;
+      sy += 0.09 * q; sx -= 0.05 * q; by -= 6 * q;
+      T.head = -0.1 * q;
+      face.eyes = 'closed'; face.mouth = 'grin'; k = 0.15;
     } else if (gesture.type === 'sneeze') {
       if (t < 0.42) { T.head = 0.15 * (t / 0.42); face.eyes = 'closed'; face.mouth = 'o'; tilt = -0.06 * (t / 0.42); }
       else { const q = Math.max(0, 1 - (t - 0.42) * 3); T.head = -0.2 * q; tilt = 0.12 * q; face.eyes = 'closed'; face.mouth = 'grin'; }
@@ -1014,8 +1051,46 @@ function frame(now) {
     ctx.globalAlpha = 1;
   }
 
+  drawBall(now, ax, ay);
+
   Bubble.tick(now);
   if (Bubble.visible()) Bubble.place(ax, ay + yOff * 0.3 - (pivot - 40) * R - 6, L.W);
+}
+
+// ---------- pelota ----------
+// Otro Civitro de la red ha hecho push: la pelota entra por un lado, rebota en Civitro y sale por el otro.
+let ball = null;
+function throwBall(name) {
+  if (hidden || ball) return;
+  wake(true);
+  ball = { t0: performance.now(), from: Math.random() < 0.5 ? -1 : 1, name, hit: false };
+}
+function drawBall(now, ax, ay) {
+  if (!ball) return;
+  const t = (now - ball.t0) / 1000, s = L.size, r = 22 * s;
+  const head = { x: ax + ball.from * 20 * s, y: ay - 400 * L.R };
+  let x, y;
+  if (t < 0.9) {
+    const p = t / 0.9, x0 = ball.from < 0 ? -r : L.W + r;
+    x = x0 + (head.x - x0) * p; y = head.y - 60 * s * Math.sin(p * Math.PI) + (1 - p) * 40 * s;
+  } else {
+    if (!ball.hit) {
+      ball.hit = true; boing = 1.3; dizzyUntil = now + 900; Sound.boing();
+      setTimeout(() => Chatter.say('peer_ball', { name: ball ? ball.name : 'alguien' }, { important: true }), 300);
+    }
+    const p = (t - 0.9) / 0.9, x1 = ball.from < 0 ? L.W + r : -r;
+    x = head.x + (x1 - head.x) * p; y = head.y - 90 * s * Math.sin(p * Math.PI) + p * 120 * s;
+    if (p >= 1) { ball = null; return; }
+  }
+  ctx.save();
+  ctx.translate(x, y); ctx.rotate(t * 8 * -ball.from);
+  const seg = ['#f07f2a', '#f3f0e4', '#3d7be0', '#f3f0e4'];
+  for (let i = 0; i < 4; i++) {
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, r, i * Math.PI / 2, (i + 1) * Math.PI / 2); ctx.closePath();
+    ctx.fillStyle = seg[i]; ctx.fill();
+  }
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.lineWidth = 2.5 * Math.max(1, s * 1.5); ctx.strokeStyle = C.line; ctx.stroke();
+  ctx.restore();
 }
 requestAnimationFrame(frame);
 
@@ -1029,6 +1104,26 @@ setInterval(() => {
     startGesture(r < 0.5 ? 'wave' : r < 0.85 ? 'dance' : 'sneeze');
   }
 }, 45000);
+
+// Momentos del día, una vez cada uno: madrugón, comer tarde y salida del viernes
+function moment(key, fn) {
+  const day = new Date().toDateString();
+  let done = {};
+  try { done = JSON.parse(localStorage.getItem('momentos') || '{}'); } catch {}
+  if (done.day !== day) done = { day, keys: [] };
+  if (done.keys.includes(key)) return;
+  done.keys.push(key);
+  localStorage.setItem('momentos', JSON.stringify(done));
+  fn();
+}
+setInterval(() => {
+  const d = new Date(), wd = d.getDay(), m = d.getHours() * 60 + d.getMinutes();
+  if (wd === 0 || wd === 6 || isQuiet() || hidden || performance.now() - lastMouseMove > 120000) return;
+  if (m < 8 * 60 + 30) moment('morning', () => { startGesture('yawn'); setTimeout(() => Chatter.say('morning', {}, { important: true }), 1800); });
+  if (m >= 14 * 60 + 30 && m < 15 * 60) moment('hungry', () => { Sound.grumble(); boing = 0.8; setTimeout(() => Chatter.say('hungry', {}, { important: true }), 400); });
+  const out = Calendar.toMin(cfg.leaveFriday || '15:00');
+  if (wd === 5 && m >= out && m < out + 30) moment('fridayOut', () => { startGesture('dance'); Chatter.say('fridayOut', {}, { important: true }); });
+}, 30000);
 
 // 13:59 y 17:59: mira el reloj
 let lastWatch = '';

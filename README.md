@@ -27,11 +27,15 @@ También se puede generar en GitHub sin tener nada instalado: pestaña **Actions
 
 La versión se cambia solo en `package.json`.
 
+`npm test` pasa las pruebas (reloj astronómico, fechas de los disfraces, arte completo y bien formado). GitHub las pasa en cada push y en cada PR, y también antes de generar el instalador.
+
+Para que Windows no avise al instalarlo hay que firmar el instalador. Basta con añadir al repo dos secretos de Actions: `CSC_LINK`, con el certificado `.pfx` de la empresa en base64, y `CSC_KEY_PASSWORD`, con su contraseña. Sin ellos se genera sin firmar, como hasta ahora.
+
 ## Qué hace
 
 - **Clic**: le das un toque y contesta. Si insistes, se enfada.
 - **Doble clic**: voltereta.
-- **Arrastrar**: lo coges y lo mueves. Si lo lanzas, sale volando y cae donde pueda.
+- **Arrastrar**: lo coges, patalea y lo mueves. Si lo lanzas, sale volando, cae donde pueda y, si llega con fuerza al suelo, rebota.
 - **Clic derecho** (o el icono de la bandeja): menú con gestos, silencio durante una hora y ajustes.
 - Pasea por la barra de tareas, salta al borde superior de las ventanas, se sienta y se deja llevar si mueves la ventana. Si la cierras, minimizas o tapas, se cae.
 - Comenta lo que tienes delante (Visual Studio, Teams, Excel, SQL, Stack Overflow...), la hora y el día de la semana. Solo mira el nombre del programa y el título de la ventana activa; no guarda ni envía nada.
@@ -41,12 +45,16 @@ La versión se cambia solo en `package.json`.
 - Reuniones: si alguna aplicación está usando el micro o la cámara, se calla o se esconde, según los ajustes.
 - Git: vigila los repositorios de `%USERPROFILE%\source\repos` (o la carpeta que elijas) y comenta los commits, merges, rebases, push y force push. Los mensajes tipo «fix» o «wip» tienen trato especial.
 - Red local: los Civitro de la misma red se ven entre sí (UDP 41821, difusión). Se saludan al llegar y se chivan de los force push y de los push en viernes por la tarde. La primera vez Windows pregunta por el cortafuegos; basta con permitir redes privadas.
-- Disfraces de temporada: gorro en Navidad, sombrero de bruja en Halloween, antifaz en Carnaval y gafas de sol en agosto.
+- Pelota: cuando alguien hace push, a los demás Civitro de la red les llega una pelota que les rebota en la cabeza.
+- Disfraces: gorro en Navidad, sombrero de bruja en Halloween, antifaz en Carnaval, gafas de sol en agosto, gorro de fiesta en tu cumpleaños, casco el día de despliegue (se marca en el menú) y sombrero de paja los viernes desde la hora de salida.
 - Gestos sueltos: estornudos, tropiezos al pasear y mirar el reloj a las 13:59 y a las 17:59.
+- Momentos del día: bosteza si llegas antes de las 8:30, protesta si a las 14:30 sigues sin comer y baila a la hora de salida del viernes.
+- Pausas: tras 55 minutos seguidos de teclado y ratón (se cambia en Ajustes) se estira y propone parar. Cinco minutos sin tocar nada cuentan como descanso.
+- GitHub: avisa cuando hay versión nueva de Civitro (en el menú aparece el enlace para descargarla), cuando falla o se arregla un build tuyo en los repos que tengas en local y cuando te piden revisar un PR o te aprueban uno. Usa el token de la CLI de GitHub (`gh auth login`) o el que pongas en Ajustes, que se guarda cifrado. El repo de Civitro es privado, así que sin token no puede saber si hay versión nueva.
 
 ## Ajustes
 
-Clic derecho → **Ajustes…**. Tamaño, siempre encima, disfraces, paseos, subirse a ventanas, atajo de teclado, qué hacer en reuniones, red local y nombre, git y carpeta de repositorios, cuánto habla, sonido, horario de silencio, municipio y ajuste en minutos del reloj astronómico, inicio con Windows.
+Clic derecho → **Ajustes…**. Tamaño, siempre encima, disfraces, paseos, subirse a ventanas, atajo de teclado, qué hacer en reuniones, red local y nombre, git y carpeta de repositorios, cumpleaños, salida de los viernes, pausas, avisos y token de GitHub, cuánto habla, sonido, horario de silencio, municipio y ajuste en minutos del reloj astronómico, inicio con Windows.
 
 La configuración se guarda en `%APPDATA%\Civitro\config.json`.
 
@@ -71,14 +79,18 @@ src/main/       proceso principal
   watcher.js    detecta el programa activo
   meeting.js    micro y cámara en uso
   gitwatch.js   registros de git
+  github.js     versión nueva, builds y PR
   social.js     otros Civitro de la red
   assets.js     arte por piezas, sonidos y frases propias
+  parts.js      lista de piezas del arte
   sun.js        orto y ocaso
   config.js     configuración
 src/renderer/   el personaje (canvas), bocadillos, frases y sonidos
   art/          arte por piezas en SVG (si está completo, sustituye al dibujo por código)
   sounds/       sonidos propios: <nombre>.ogg|wav|mp3 sustituye al sintetizado
+  calendar.js   qué disfraz toca cada día
 src/settings/   ventana de ajustes
+test/           pruebas (npm test)
 build/          icono, script del instalador y afterPack
 ```
 

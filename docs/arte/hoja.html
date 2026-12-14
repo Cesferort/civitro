@@ -29,7 +29,7 @@ const PIVOTS_WALK = [[280,404],[280,464],[280,520],[280,540],[280,362],[334,150]
 const PROFILE = ['perfil_pierna','perfil_torso','perfil_brazo','perfil_antebrazo','perfil_mano','perfil_antena','perfil_cabeza'];
 // Montaje del paseo en tres cuartos tal como lo hace el programa: [pieza, desplazamiento x, y, más oscura]
 const WALK = [['perfil_brazo',66,-6,1],['perfil_antebrazo',66,-6,1],['perfil_mano',66,-6,1],['perfil_pierna',36,0,1],
-  ['perfil_pierna',-18,0],['perfil_torso',0,0],['perfil_antena',0,0],['perfil_cabeza',0,0],['perfil_ojos',0,0],['perfil_boca',0,0],
+  ['perfil_pierna',-18,0],['perfil_torso',0,0],['perfil_antena',0,0],['perfil_cabeza',0,0],['perfil_pantalla',0,0],['perfil_ojos',0,0],['perfil_boca',0,0],
   ['perfil_brazo',-20,0],['perfil_antebrazo',-20,0],['perfil_mano',-20,0]];
 
 function stack(names, w, opts = {}) {
@@ -70,14 +70,14 @@ function render() {
   section('Reposo', [stack(BODY, 360, { tpl: true, px: true }),
     stack(BODY.map((n) => n.replace(/^mano_(izq|der)$/, 'mano_$1_abierta').replace('antena', 'antena_luz')), 360)]);
   section('Caras', FACES.map(([e, m]) => fig(stack(['antena', 'cabeza', 'pantalla', e, m], 180), e + ' + ' + m)));
-  section('Disfraces', ['gorro_navidad', 'sombrero_bruja', 'antifaz', 'gafas_sol']
+  section('Disfraces', ['gorro_navidad', 'sombrero_bruja', 'antifaz', 'gafas_sol', 'gorro_fiesta', 'casco_obra', 'sombrero_paja']
     .map((a) => fig(stack(['antena', 'cabeza', 'pantalla', 'ojos', 'boca', a], 180), a)));
   section('Paseo en tres cuartos', [fig(walk(300), 'montado como en el programa'),
-    ...['perfil_gorro_navidad', 'perfil_sombrero_bruja', 'perfil_antifaz', 'perfil_gafas_sol'].map((a) => fig(walk(200, [a]), a)),
-    fig(walk(84), 'tamaño real')]);
+    ...['perfil_gorro_navidad', 'perfil_sombrero_bruja', 'perfil_antifaz', 'perfil_gafas_sol', 'perfil_gorro_fiesta', 'perfil_casco_obra', 'perfil_sombrero_paja'].map((a) => fig(walk(200, [a]), a)),
+    fig(walk(56), 'tamaño real')]);
   section('Piezas del paseo', PROFILE.concat(['perfil_ojos', 'perfil_ojos_cerrados', 'perfil_ojos_felices', 'perfil_boca', 'perfil_boca_o', 'perfil_boca_hablar', 'perfil_antena_luz'])
     .map((n) => fig(stack([n], 150, { px: true, pts: PIVOTS_WALK }), n)));
-  section('Tamaño real (unos 250 px de alto en pantalla) y la mitad', [stack(BODY, 167), stack(BODY, 84)]);
+  section('Tamaño real (unos 150 px de alto en pantalla) y el mínimo', [stack(BODY, 104), stack(BODY, 73)]);
   const icons = [256, 48, 32, 16].map((s) => { const i = new Image(); i.src = '../../icon.png'; i.width = s; i.style.margin = '4px'; return i; });
   section('Icono', icons);
 }

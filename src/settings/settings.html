@@ -68,8 +68,20 @@
   <p class="hint" id="peersText"></p>
   <div class="row"><label for="gitWatch">Comentar lo que haces con git</label><input id="gitWatch" type="checkbox"></div>
   <div class="row" id="rootsRow"><label>Carpeta de repositorios</label><span class="val" id="rootsText" style="text-align:left;flex:2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span><button id="pickRoot">Cambiar</button></div>
-  <p class="hint">Lee los registros de .git de los repositorios que haya ahí. Solo avisa a la red de los push en viernes y los force push.</p>
+  <p class="hint">Lee los registros de .git de los repositorios que haya ahí. Avisa a la red de los push, para pasar la pelota a los demás Civitro, y protesta en voz alta por los de viernes y los force push.</p>
   <div class="row"><label>Frases propias</label><button id="phrases">Abrir mis frases</button></div>
+  <div class="row"><label for="birthday">Tu cumpleaños</label><input id="birthday" type="date"></div>
+  <div class="row"><label for="leaveFriday">Salida de los viernes</label><input id="leaveFriday" type="time"></div>
+  <div class="row"><label for="breakMins">Proponer una pausa tras (min)</label><input id="breakMins" type="number" min="0" max="240" step="5"></div>
+  <p class="hint">Con 0 no propone pausas. El día de despliegue se marca desde el menú de Civitro.</p>
+</section>
+
+<section>
+  <h2>GitHub</h2>
+  <div class="row"><label for="updates">Avisar cuando haya versión nueva</label><input id="updates" type="checkbox"></div>
+  <div class="row"><label for="ghWatch">Avisar de builds y revisiones</label><input id="ghWatch" type="checkbox"></div>
+  <div class="row"><label for="ghToken">Token</label><input id="ghToken" type="password" placeholder="ghp_… o github_pat_…" autocomplete="off"><button id="ghSave">Guardar</button></div>
+  <p class="hint" id="ghText"></p>
 </section>
 
 <section>

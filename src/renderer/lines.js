@@ -302,6 +302,11 @@ const LINES = {
     '{name} ha hecho un force push en {repo}. Alguien va a perder la mañana.',
     'Force push de {name} en {repo}. Rezad por vuestras ramas.',
   ],
+  peer_ball: [
+    '¡Pelotazo de {name}! Ha hecho push y me lo celebra en la cabeza.',
+    '{name} ha subido algo y me ha pasado la pelota. Ahora me toca a mí, supongo.',
+    'Me ha dado la pelota de {name}. Si hace push, que no apunte a la pantalla.',
+  ],
   peer_thrown: [
     '{name} acaba de lanzar a su Civitro por los aires. Esto lo va a saber RRHH.',
     'Me dicen que {name} maltrata a su Civitro. Yo solo informo.',
@@ -358,6 +363,61 @@ const LINES = {
   season_halloween: ['Buuu. ¿Qué da más miedo, yo o el código heredado?'],
   season_carnaval: ['Voy disfrazado de robot que no hace nada. Muy logrado, ¿eh?'],
   season_verano: ['Agosto. Media oficina de vacaciones y la otra media de mal humor.'],
+  season_cumple: [
+    '¡Feliz cumpleaños! Un año más sin que te toque mantener el código heredado. Ah, no.',
+    'Hoy es tu cumpleaños. Te regalo un día sin incidencias. Bueno, lo intento.',
+  ],
+  season_despliegue: [
+    'Hoy hay despliegue. Casco puesto. Que nadie toque la base de datos.',
+    'Día de despliegue: si algo explota, yo estaba en el almacén.',
+  ],
+  season_viernes: [
+    'Viernes por la tarde. Sombrero de paja y cero commits.',
+    'Ya huele a fin de semana. Lo que no esté hecho, es del lunes.',
+  ],
+
+  update: [
+    'Ha salido Civitro {version}. Lo tienes en mi menú, arriba del todo.',
+    'Hay versión nueva: {version}. Dicen que mejora cosas. Yo no he notado nada.',
+  ],
+  ciFail: [
+    'El build de {branch} en {repo} ha fallado. Yo no he sido.',
+    'Rojo en {repo} ({branch}). ¿Funcionaba en tu máquina?',
+    'Se ha roto la integración continua de {repo}. Los tests no mienten. Casi nunca.',
+  ],
+  ciFixed: [
+    '{repo} vuelve a estar en verde. Como si nunca hubiera pasado.',
+    'Build arreglado en {branch}. Me quito el casco.',
+  ],
+  review: [
+    '{author} te pide que revises un PR en {repo}. El #{n}. No vale aprobar sin leer.',
+    'Tienes un PR de {author} esperando en {repo}. Dos líneas de código y cuatrocientas de package-lock.',
+  ],
+  reviewPending: [
+    'Tienes {n} PR por revisar. Ahí siguen. Mirándote.',
+    '{n} PR esperan tu revisión. Alguno ya tiene telarañas.',
+  ],
+  approved: [
+    '¡Te han aprobado el PR #{n} de {repo}! Rápido, fusiónalo antes de que se arrepientan.',
+    'PR aprobado en {repo}. Alguien se ha leído tu código. O no, pero cuenta igual.',
+  ],
+  break: [
+    'Llevas {mins} minutos sin parar. Estira las piernas, que yo no puedo.',
+    '{mins} minutos de teclado seguidos. Ve a por agua. El bug te espera.',
+    'Pausa. Lo dice la prevención de riesgos laborales y lo digo yo.',
+  ],
+  morning: [
+    'Qué pronto. Ni las farolas se han apagado todavía.',
+    'Buenos días. Antes del café no me hago responsable de nada.',
+  ],
+  hungry: [
+    'Las dos y media y sigues aquí. Mi estómago de 5 voltios protesta.',
+    '¿No comes? El tupper no se calienta mirándolo.',
+  ],
+  fridayOut: [
+    '¡Hora de salir! Cierra el portátil antes de que alguien diga «una cosita».',
+    'Viernes, fin. Lo que quede, es un problema del lunes.',
+  ],
 };
 
 const APP_NAMES = {

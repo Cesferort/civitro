@@ -116,4 +116,4 @@ function createGitWatch({ roots, enabled, onEvent }) {
   return { start, stop };
 }
 
-module.exports = { createGitWatch, classifyCommit };
+module.exports = { createGitWatch, classifyCommit, findRepos };
