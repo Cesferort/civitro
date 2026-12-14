@@ -101,8 +101,17 @@ const Chatter = (() => {
     say(opts[Math.floor(Math.random() * opts.length)], {}, { solicited });
   }
 
+  // Frases del usuario (frases.json en la carpeta de datos): se suman a las de serie
+  const BASE = JSON.parse(JSON.stringify(LINES));
+  function setCustom(extra) {
+    for (const k of Object.keys(LINES)) if (!BASE[k]) delete LINES[k];
+    for (const [k, v] of Object.entries(BASE)) LINES[k] = v.slice();
+    for (const [k, v] of Object.entries(extra || {})) LINES[k] = (LINES[k] || []).concat(v);
+    for (const k of Object.keys(recent)) delete recent[k];
+  }
+
   return {
-    say, onApp, idle,
+    say, onApp, idle, setCustom,
     configure(c, isQuiet) { level = c.chatter; quiet = isQuiet; },
     get level() { return level; },
     get quiet() { return quiet; },

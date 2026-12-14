@@ -19,6 +19,13 @@ const DEFAULTS = {
   lat: 40.4168,
   lon: -3.7038,
   lightOffset: 0,          // minutos respecto a la puesta/salida de sol
+  hotkey: true,            // Ctrl+Alt+C esconde y enseña
+  meeting: 'quiet',        // con micro o cámara en uso: 'quiet', 'hide' u 'off'
+  social: true,
+  nickname: '',
+  gitWatch: true,
+  gitRoots: [],            // vacío = %USERPROFILE%\source\repos
+  seasonal: true,
 };
 
 const file = () => path.join(app.getPath('userData'), 'config.json');

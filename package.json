@@ -1,7 +1,7 @@
 {
   "name": "civitro",
   "productName": "Civitro",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Civitro, tu compañero de escritorio",
   "main": "src/main/main.js",
   "author": "Javi y César Ferreiro",

@@ -1,20 +1,28 @@
-const { app, BrowserWindow, screen, ipcMain, Menu, Tray, nativeImage, dialog, powerMonitor } = require('electron');
+const { app, BrowserWindow, screen, ipcMain, Menu, Tray, nativeImage, dialog, powerMonitor, globalShortcut } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const os = require('os');
 const { spawn } = require('child_process');
 const cfg = require('./config');
 const win32 = require('./win32');
 const sun = require('./sun');
+const assets = require('./assets');
 const { createMover } = require('./mover');
 const { createWatcher } = require('./watcher');
+const { createMeetingWatch } = require('./meeting');
+const { createSocial } = require('./social');
+const { createGitWatch } = require('./gitwatch');
 
 const ROOT = path.join(__dirname, '..', '..');
+const HOTKEY = 'Control+Alt+C';
 let win = null, settingsWin = null, tray = null;
-let mover = null, watcher = null;
-let ignoring = true, hiddenByFullscreen = false;
+let mover = null, watcher = null, meeting = null, social = null, git = null;
+let ignoring = true;
+let hiddenByFullscreen = false, hiddenByUser = false, hiddenByMeeting = false, isHidden = false;
 let rendererState = { sleeping: false, busy: false };
 let lights = null, lightsTimer = null;
 let lastSent = '';
+let art = { active: false, missing: [], parts: {} };
 
 // Medidas de la ventana según el tamaño elegido. El dibujo está hecho en unidades de ~512x768.
 function layout() {
@@ -34,10 +42,22 @@ function send(ch, data) {
 }
 const emit = (type, data = {}) => send('event', { type, ...data });
 
+const nickname = () => (cfg.load().nickname || os.userInfo().username || 'alguien').slice(0, 40);
+const gitRoots = () => {
+  const r = cfg.load().gitRoots;
+  return r && r.length ? r : [path.join(os.homedir(), 'source', 'repos')];
+};
+
+function status() {
+  return {
+    lights: !!lights, muteUntil, inMeeting: meeting ? meeting.active : false,
+    peers: social ? social.peers() : [], art: { active: art.active, missing: art.missing },
+  };
+}
 function sendConfig() {
   const c = cfg.load();
-  send('config', { ...c, layout: layout(), lights: !!lights, muteUntil });
-  if (settingsWin && !settingsWin.isDestroyed()) settingsWin.webContents.send('config', { ...c, lights: !!lights, sunTimes: sunInfo() });
+  send('config', { ...c, layout: layout(), ...status() });
+  if (settingsWin && !settingsWin.isDestroyed()) settingsWin.webContents.send('config', { ...c, ...status(), sunTimes: sunInfo() });
 }
 
 // ---------- bucle ----------
@@ -49,8 +69,8 @@ function tick() {
   last = now;
   let delay = 120;
 
-  if (win && !win.isDestroyed() && !hiddenByFullscreen) {
-    mover.step(dt, { blocked: rendererState.sleeping || rendererState.busy || inQuietHours() });
+  if (win && !win.isDestroyed() && !isHidden) {
+    mover.step(dt, { blocked: rendererState.sleeping || rendererState.busy || inQuietHours() || hiddenByMeeting });
     const c = screen.getCursorScreenPoint();
     const b = win.getBounds();
     const rel = { x: c.x - b.x, y: c.y - b.y };
@@ -69,15 +89,21 @@ function tick() {
   setTimeout(tick, delay);
 }
 
-// ---------- pantalla completa ----------
-function checkFullscreen() {
+// ---------- esconderse ----------
+function applyVisibility() {
   if (!win || win.isDestroyed()) return;
-  const want = cfg.load().hideFullscreen && isFullscreenBusy();
-  if (want === hiddenByFullscreen) return;
-  hiddenByFullscreen = want;
+  const want = hiddenByFullscreen || hiddenByUser || hiddenByMeeting;
+  if (want === isHidden) return;
+  isHidden = want;
   if (want) win.hide();
   else { win.showInactive(); mover.place(); }
   send('hidden', want);
+}
+function checkFullscreen() {
+  const want = cfg.load().hideFullscreen && isFullscreenBusy();
+  if (want === hiddenByFullscreen) return;
+  hiddenByFullscreen = want;
+  applyVisibility();
 }
 function isFullscreenBusy() {
   const st = win32.busyState();
@@ -88,6 +114,24 @@ function isFullscreenBusy() {
   const r = screen.screenToDipRect(null, { x: fg.rect.left, y: fg.rect.top, width: fg.rect.right - fg.rect.left, height: fg.rect.bottom - fg.rect.top });
   const d = screen.getDisplayMatching(r).bounds;
   return r.x <= d.x && r.y <= d.y && r.x + r.width >= d.x + d.width && r.y + r.height >= d.y + d.height;
+}
+function toggleHidden() {
+  hiddenByUser = !hiddenByUser;
+  applyVisibility();
+  if (!hiddenByUser && !isHidden) send('gesture', 'wave');
+}
+function applyHotkey() {
+  globalShortcut.unregister(HOTKEY);
+  if (cfg.load().hotkey && !globalShortcut.register(HOTKEY, toggleHidden)) console.warn('No se pudo registrar', HOTKEY);
+}
+
+// ---------- reuniones ----------
+function onMeeting(on, silent) {
+  const mode = cfg.load().meeting;
+  hiddenByMeeting = on && mode === 'hide';
+  applyVisibility();
+  sendConfig();
+  if (mode !== 'off' && !silent) emit('meeting', { on });
 }
 
 // ---------- reloj astronómico ----------
@@ -123,6 +167,23 @@ function inQuietHours() {
   return a <= b ? m >= a && m < b : m >= a || m < b;
 }
 
+// ---------- red y git ----------
+function onPeer(kind, name, data) {
+  emit('peer', { kind, name, ...data });
+  sendConfig();
+}
+function onGit(kind, data) {
+  const d = new Date();
+  const friday = d.getDay() === 5 && d.getHours() >= 13;
+  emit('git', { kind, friday, ...data });
+  if (kind === 'forcepush') social.send('forcepush', { repo: data.repo });
+  else if (kind === 'push' && friday) social.send('fridaypush', { repo: data.repo });
+}
+function onMoverEvent(type, data) {
+  emit(type, data);
+  if (type === 'thrown') social.send('thrown');
+}
+
 // ---------- ventanas ----------
 function createWindow() {
   const L = layout();
@@ -137,19 +198,20 @@ function createWindow() {
   win.setIgnoreMouseEvents(true, { forward: true });
   win.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
   win.webContents.on('did-finish-load', () => {
+    send('assets', { art: art.parts, sounds: assets.listSounds(), phrases: assets.loadPhrases() });
     sendConfig();
     win.showInactive();
     emit('hello', {});
   });
 
-  mover = createMover({ getWin: () => win, layout, cfg, emit, ownHwnds });
+  mover = createMover({ getWin: () => win, layout, cfg, emit: onMoverEvent, ownHwnds });
   mover.start();
 }
 
 function openSettings() {
   if (settingsWin && !settingsWin.isDestroyed()) { settingsWin.show(); settingsWin.focus(); return; }
   settingsWin = new BrowserWindow({
-    width: 460, height: 820, resizable: false, minimizable: false, maximizable: false,
+    width: 480, height: 860, resizable: false, minimizable: false, maximizable: false,
     title: 'Ajustes de Civitro', icon: path.join(ROOT, 'icon.png'), autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, '..', 'settings', 'preload.js') },
   });
@@ -160,15 +222,19 @@ function openSettings() {
 }
 
 function applyConfig(patch) {
-  const before = cfg.load();
-  const sizeChanged = patch.size !== undefined && patch.size !== before.size;
-  const sunChanged = ['lat', 'lon', 'lightOffset'].some((k) => patch[k] !== undefined && patch[k] !== before[k]);
+  const before = { ...cfg.load() };
+  const changed = (k) => k in patch && JSON.stringify(patch[k]) !== JSON.stringify(before[k]);
   cfg.save(patch);
   if ('onTop' in patch) win.setAlwaysOnTop(patch.onTop, 'floating');
   if ('autostart' in patch) setAutostart(patch.autostart);
-  if (sizeChanged) mover.relayout();
-  if (sunChanged) updateLights(); else sendConfig();
+  if (changed('size')) mover.relayout();
   if ('hideFullscreen' in patch) checkFullscreen();
+  if (changed('hotkey')) applyHotkey();
+  if (changed('meeting')) onMeeting(meeting.active, true);
+  if (changed('social')) { if (patch.social) social.start(); else social.stop(true); }
+  else if (changed('nickname')) social.restart();
+  if (changed('gitWatch') || changed('gitRoots')) git.start();
+  if (['lat', 'lon', 'lightOffset'].some(changed)) updateLights(); else sendConfig();
 }
 
 // ---------- arranque con Windows / desinstalar ----------
@@ -194,16 +260,31 @@ async function uninstall() {
 function buildMenu() {
   const c = cfg.load();
   const muted = Date.now() < muteUntil;
+  const peers = social.peers();
   return Menu.buildFromTemplate([
     { label: 'Di algo', click: () => emit('poke-talk') },
-    { label: 'Saludar', click: () => send('gesture', 'wave') },
-    { label: 'Bailar', click: () => send('gesture', 'dance') },
-    { label: 'Voltereta', click: () => send('gesture', 'flip') },
+    {
+      label: 'Gestos', submenu: [
+        { label: 'Saludar', click: () => send('gesture', 'wave') },
+        { label: 'Bailar', click: () => send('gesture', 'dance') },
+        { label: 'Voltereta', click: () => send('gesture', 'flip') },
+        { label: 'Mirar la hora', click: () => send('gesture', 'watch') },
+        { label: 'Bostezar', click: () => send('gesture', 'yawn') },
+      ],
+    },
     { label: 'Bájate de ahí', enabled: mover.surfaceKind() === 'win', click: () => mover.toFloor() },
     { type: 'separator' },
     { label: 'Pasear', type: 'checkbox', checked: c.walk, click: (i) => applyConfig({ walk: i.checked }) },
     { label: 'Subirse a las ventanas', type: 'checkbox', checked: c.climb, enabled: win32.available(), click: (i) => applyConfig({ climb: i.checked }) },
     { label: muted ? 'Quitar silencio' : 'Silencio durante 1 hora', click: () => { muteUntil = muted ? 0 : Date.now() + 3600000; sendConfig(); if (!muted) emit('muted'); } },
+    { label: c.hotkey ? 'Esconder (Ctrl+Alt+C)' : 'Esconder', click: toggleHidden },
+    {
+      label: peers.length ? `En la red (${peers.length})` : 'En la red: nadie',
+      enabled: c.social && peers.length > 0,
+      submenu: peers.length ? peers.map((n) => ({ label: n, enabled: false })) : undefined,
+    },
+    { type: 'separator' },
+    { label: 'Mis frases…', click: assets.openPhrases },
     { label: 'Ajustes…', click: openSettings },
     { type: 'separator' },
     { label: 'Cerrar Civitro', click: () => app.quit() },
@@ -221,9 +302,17 @@ ipcMain.on('drag-start', () => mover.dragStart());
 ipcMain.on('drag-end', () => mover.dragEnd());
 ipcMain.on('menu', () => buildMenu().popup({ window: win }));
 ipcMain.on('state', (_e, st) => { rendererState = { ...rendererState, ...st }; });
-ipcMain.handle('settings:get', () => ({ ...cfg.load(), autostart: autostartOn(), lights: !!lights, sunTimes: sunInfo(), win32: win32.available(), version: app.getVersion() }));
+ipcMain.handle('settings:get', () => ({
+  ...cfg.load(), ...status(), autostart: autostartOn(), sunTimes: sunInfo(),
+  win32: win32.available(), version: app.getVersion(), defaultNick: os.userInfo().username, defaultRoots: gitRoots(),
+}));
 ipcMain.on('settings:set', (_e, patch) => applyConfig(patch));
 ipcMain.on('settings:test', (_e, what) => emit('test', { what }));
+ipcMain.on('settings:phrases', () => assets.openPhrases());
+ipcMain.handle('settings:pick-folder', async () => {
+  const r = await dialog.showOpenDialog(settingsWin, { properties: ['openDirectory'], title: 'Carpeta con repositorios' });
+  return r.canceled ? null : r.filePaths[0];
+});
 
 // ---------- arranque ----------
 if (!app.requestSingleInstanceLock()) {
@@ -231,7 +320,8 @@ if (!app.requestSingleInstanceLock()) {
 } else {
   app.on('second-instance', () => {
     if (!win) return;
-    if (hiddenByFullscreen) return;
+    if (hiddenByUser) { toggleHidden(); return; }
+    if (isHidden) return;
     win.showInactive();
     send('gesture', 'flip');
     emit('second');
@@ -239,17 +329,29 @@ if (!app.requestSingleInstanceLock()) {
 
   app.whenReady().then(() => {
     app.setAppUserModelId('es.dinalan.civitro');
+    art = assets.loadArt();
+    social = createSocial({ getName: nickname, enabled: () => cfg.load().social, onPeer, version: app.getVersion() });
     createWindow();
 
     const icon = nativeImage.createFromPath(path.join(ROOT, 'icon.png')).resize({ width: 16, height: 16 });
     tray = new Tray(icon);
     tray.setToolTip('Civitro');
-    tray.on('click', () => { if (!hiddenByFullscreen) { win.showInactive(); send('gesture', 'flip'); } });
+    tray.on('click', () => {
+      if (hiddenByUser) { toggleHidden(); return; }
+      if (!isHidden) { win.showInactive(); send('gesture', 'flip'); }
+    });
     tray.on('right-click', () => tray.popUpContextMenu(buildMenu()));
 
-    watcher = createWatcher({ emit, ownHwnds, enabled: () => cfg.load().watchApps && !hiddenByFullscreen });
+    watcher = createWatcher({ emit, ownHwnds, enabled: () => cfg.load().watchApps && !isHidden });
     watcher.start();
-    setInterval(checkFullscreen, 1500);
+    meeting = createMeetingWatch({ onChange: onMeeting, enabled: () => cfg.load().meeting !== 'off' });
+    meeting.start();
+    git = createGitWatch({ roots: gitRoots, enabled: () => cfg.load().gitWatch, onEvent: onGit });
+    git.start();
+    social.start();
+    assets.watchPhrases((p) => send('assets', { phrases: p }));
+    applyHotkey();
+    setInterval(checkFullscreen, 600);
     updateLights();
     tick();
 
@@ -257,7 +359,7 @@ if (!app.requestSingleInstanceLock()) {
     screen.on('display-removed', () => mover.toFloor());
     powerMonitor.on('lock-screen', () => { lockedAt = Date.now(); });
     powerMonitor.on('unlock-screen', () => { if (lockedAt) emit('unlock', { mins: Math.round((Date.now() - lockedAt) / 60000) }); lockedAt = 0; });
-    powerMonitor.on('resume', () => { updateLights(); emit('resume'); });
+    powerMonitor.on('resume', () => { updateLights(); emit('resume'); social.restart(); });
     setInterval(() => {
       const idle = powerMonitor.getSystemIdleTime();
       if (idle > 600) wasIdle = Math.max(wasIdle, idle);
@@ -268,4 +370,11 @@ if (!app.requestSingleInstanceLock()) {
 let lockedAt = 0, wasIdle = 0;
 
 app.on('window-all-closed', () => app.quit());
-app.on('before-quit', () => { cfg.flush(); if (watcher) watcher.stop(); });
+app.on('will-quit', () => globalShortcut.unregisterAll());
+app.on('before-quit', () => {
+  cfg.flush();
+  if (watcher) watcher.stop();
+  if (meeting) meeting.stop();
+  if (git) git.stop();
+  if (social) social.stop(true);
+});

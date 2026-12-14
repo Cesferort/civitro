@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld('civitro', {
   onConfig: on('config'),
   onHidden: on('hidden'),
   onDpr: on('dpr'),
+  onAssets: on('assets'),
   setIgnore: (v) => ipcRenderer.send('set-ignore', v),
   dragStart: () => ipcRenderer.send('drag-start'),
   dragEnd: () => ipcRenderer.send('drag-end'),

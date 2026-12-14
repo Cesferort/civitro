@@ -5,7 +5,7 @@ const cv = document.getElementById('c');
 const ctx = cv.getContext('2d');
 
 const api = window.civitro || {
-  onTick() {}, onEvent() {}, onGesture() {}, onConfig() {}, onHidden() {}, onDpr() {},
+  onTick() {}, onEvent() {}, onGesture() {}, onConfig() {}, onHidden() {}, onDpr() {}, onAssets() {},
   setIgnore() {}, dragStart() {}, dragEnd() {}, menu() {}, state() {},
 };
 
@@ -50,8 +50,30 @@ let hidden = false, wasSleeping = false, lastState = '';
 const pose = { L1: -0.2, L2: -0.05, R1: 0.42, R2: -0.75, legL: 0, legR: 0, head: 0 };
 const zzz = [];
 const SLEEP_MS = 45000;
+let turn = 0, yawned = false, season = currentSeason();
+setInterval(() => { season = currentSeason(); }, 3600000);
+
+// Temporadas para los accesorios
+function easter(y) {
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4;
+  const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const month = Math.floor((h + l - 7 * m + 114) / 31), day = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(y, month - 1, day);
+}
+function currentSeason(d = new Date()) {
+  if (cfg && cfg.seasonal === false) return null;
+  const m = d.getMonth() + 1, day = d.getDate();
+  if ((m === 12) || (m === 1 && day <= 6)) return 'navidad';
+  if ((m === 10 && day >= 25) || (m === 11 && day === 1)) return 'halloween';
+  if (m === 8) return 'verano';
+  const e = easter(d.getFullYear()).getTime(), t = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  if (t >= e - 52 * 864e5 && t <= e - 46 * 864e5) return 'carnaval';
+  return null;
+}
 
 const isQuiet = () => {
+  if (cfg.inMeeting && cfg.meeting === 'quiet') return true;
   if (Date.now() < (cfg.muteUntil || 0)) return true;
   const q = cfg.quiet || {};
   if (!q.on) return false;
@@ -72,7 +94,14 @@ api.onConfig((c) => {
   if (c.layout && (c.layout.W !== L.W || c.layout.H !== L.H || c.layout.R !== L.R)) { L = c.layout; setup(); }
   lampTarget = c.lights ? 1 : 0;
   if (lamp === 0 && lampTarget === 1 && !flickerUntil) lamp = 1;
+  season = currentSeason();
   applyQuiet();
+});
+
+api.onAssets((a) => {
+  if (a.art) Art.load(a.art);
+  if (a.sounds) Sound.setFiles(a.sounds);
+  if (a.phrases) Chatter.setCustom(a.phrases);
 });
 
 api.onTick((d) => {
@@ -100,6 +129,9 @@ function onModeChange(prev, mode) {
   if (mode === 'walk' && Math.random() < 0.15) Chatter.say('walk');
   if (mode === 'sit' && Math.random() < 0.35) Chatter.say('sit');
   if (mode === 'fall' && prev === 'drag') Sound.whee();
+  if (mode === 'walk' && Math.random() < 0.1) {
+    setTimeout(() => { if (motion.mode === 'walk') startGesture('trip'); }, 500 + Math.random() * 1200);
+  }
 }
 
 api.onGesture((g) => { startGesture(g); if (g === 'flip' && Math.random() < 0.3) setTimeout(() => Chatter.say('flip', {}, { solicited: true }), 900); });
@@ -108,7 +140,32 @@ api.onHidden((h) => { hidden = h; if (!h) requestAnimationFrame(frame); });
 api.onEvent((e) => {
   const asleep = sleeping();
   switch (e.type) {
-    case 'hello': setTimeout(() => { startGesture('wave'); Chatter.say('hello', {}, { important: true }); }, 600); break;
+    case 'hello':
+      setTimeout(() => {
+        startGesture('wave');
+        if (season && LINES['season_' + season] && Math.random() < 0.5) Chatter.say('season_' + season, {}, { important: true });
+        else Chatter.say('hello', {}, { important: true });
+      }, 600);
+      break;
+    case 'peer':
+      if (LINES['peer_' + e.kind] && !asleep) {
+        Sound.ping();
+        Chatter.say('peer_' + e.kind, { name: e.name, repo: e.repo || '' }, { important: e.kind !== 'hello' && e.kind !== 'bye' });
+      }
+      break;
+    case 'git': {
+      let key = 'git_' + (e.kind === 'commit' ? e.commitKind : e.kind);
+      if (e.kind === 'push' && e.friday) key = 'git_friday';
+      wake(true);
+      const big = e.kind === 'forcepush' || key === 'git_friday';
+      if (big) { dizzyUntil = performance.now() + 1500; Sound.grumble(); }
+      Chatter.say(key, { repo: e.repo }, { solicited: big, important: key !== 'git_commit' && key !== 'git_push' });
+      break;
+    }
+    case 'meeting':
+      if (e.on) { Chatter.say('meetingOn', {}, { solicited: true }); }
+      else setTimeout(() => { applyQuiet(); Chatter.say('meetingOff', {}, { important: true }); }, 1500);
+      break;
     case 'land':
       if (e.speed > 1300) {
         boing = 1.5; dizzyUntil = performance.now() + 1800; Sound.land(1);
@@ -160,13 +217,18 @@ function wake(quiet) {
 
 function startGesture(type) {
   if (gesture && gesture.type === 'flip') return;
-  if (motion.mode !== 'stand' && motion.mode !== 'sit' && type !== 'wave') return;
-  const dur = { wave: 2200, dance: 3800, flip: 1200 }[type] || 2000;
+  const still = motion.mode === 'stand' || motion.mode === 'sit';
+  if (type === 'trip' ? motion.mode !== 'walk' : !still && type !== 'wave') return;
+  const dur = { wave: 2200, dance: 3800, flip: 1200, watch: 2800, yawn: 2600, sneeze: 1500, trip: 1000 }[type] || 2000;
   gesture = { type, t0: performance.now(), dur };
   if (type === 'wave') lastWave = performance.now();
   if (type === 'flip') { tongueUntil = performance.now() + dur + 1800; Sound.jump(); }
   if (type === 'dance' && Math.random() < 0.4) Chatter.say('dance', {}, { solicited: true });
-  lastMouseMove = performance.now();
+  if (type === 'yawn') { Sound.yawn(); if (Math.random() < 0.3) Chatter.say('yawn'); }
+  if (type === 'sneeze') { setTimeout(() => { Sound.sneeze(); boing = 1.3; }, 650); setTimeout(() => Chatter.say('sneeze', {}, { important: true }), 1200); }
+  if (type === 'trip') { Sound.trip(); setTimeout(() => Chatter.say('trip', {}, { important: true }), 700); }
+  if (type === 'watch') { setTimeout(() => Sound.tick(), 900); setTimeout(() => Sound.tick(), 1400); }
+  if (type !== 'yawn') lastMouseMove = performance.now();
 }
 
 // ---------- hit test ----------
@@ -380,8 +442,9 @@ function drawFace(now, face) {
   // ojos
   const ex = clamp((look.x - CXF) / 22, -13, 13), ey = clamp((look.y - 250) / 22, -10, 10);
   const follow = face.eyes === 'normal' || face.eyes === 'wide';
+  const fx = turn * 14;
   ctx.fillStyle = C.eye; ctx.strokeStyle = C.eye; ctx.lineCap = 'round';
-  for (const x0 of [CXF - 44, CXF + 44]) {
+  for (const x0 of [CXF - 44 + fx, CXF + 44 + fx]) {
     const x = x0 + (follow ? ex : 0), y = 248 + (follow ? ey : 0);
     if (face.eyes === 'happy') {
       ctx.lineWidth = 10; ctx.beginPath(); ctx.arc(x, y + 10, 18, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
@@ -408,7 +471,7 @@ function drawFace(now, face) {
   }
 
   // boca
-  const mx = CXF + ex * 0.4, my = 296 + ey * 0.3;
+  const mx = CXF + fx + ex * 0.4, my = 296 + ey * 0.3;
   ctx.lineWidth = 6;
   if (face.mouth === 'tongue') {
     ctx.beginPath(); ctx.moveTo(mx - 29, my - 4); ctx.quadraticCurveTo(mx, my + 3, mx + 29, my - 4);
@@ -422,6 +485,8 @@ function drawFace(now, face) {
     ctx.strokeStyle = '#d94a72'; ctx.lineWidth = 2.5;
     ctx.beginPath(); ctx.moveTo(0, 6); ctx.lineTo(0, 22 + w * 0.5); ctx.stroke();
     ctx.restore();
+  } else if (face.mouth === 'yawn') {
+    ell(mx, my + 8, 16 + 4 * face.yawn, 6 + 22 * face.yawn); ctx.fillStyle = C.eye; ctx.fill();
   } else if (face.mouth === 'o') {
     ell(mx, my + 6, 11, 14); ctx.fillStyle = C.eye; ctx.fill();
   } else if (face.mouth === 'sleep') {
@@ -471,9 +536,13 @@ function drawHead(now, face) {
   drawAntenna(now, face);
   // orejas
   for (const [x, s] of [[146, -1], [412, 1]]) {
+    const away = s * turn > 0 ? Math.abs(turn) : 0;            // la oreja del lado hacia el que camina se esconde
+    ctx.save();
+    ctx.translate(x, 262); ctx.scale(1 - 0.55 * away, 1); ctx.translate(-x, -262);
     ell(x + s * 6, 262, 36, 44); outlined(C.body);
     ell(x + s * 14, 262, 20, 28); outlined(C.dark, 5);
     shine(x + s * 2 - 6, 238, 7, 12, 0.2, 0.12);
+    ctx.restore();
   }
   // carcasa
   rr(148, 146, 264, 214, 58); outlined(C.body, 8);
@@ -482,6 +551,183 @@ function drawHead(now, face) {
   rr(176, 160, 228, 188, 44); outlined(C.bezel, 6);
   ctx.fillStyle = C.bezelHi; rr(186, 164, 160, 12, 6); ctx.fill();
   drawFace(now, face);
+}
+
+// ---------- accesorios de temporada ----------
+const ACCESSORY_ART = { navidad: 'gorro_navidad', halloween: 'sombrero_bruja', carnaval: 'antifaz', verano: 'gafas_sol' };
+
+function drawAccessory(now, sc) {
+  if (!season) return;
+  if (Art.ready && Art.has(ACCESSORY_ART[season])) { Art.draw(ctx, ACCESSORY_ART[season], sc); return; }
+  const fx = turn * 14;
+  ctx.save();
+  if (season === 'navidad') {
+    ctx.translate(252, 150); ctx.rotate(-0.22);
+    const sway = Math.sin(now / 500) * 4;
+    ctx.beginPath(); ctx.moveTo(-98, 12); ctx.quadraticCurveTo(-30, -110, 20 + sway, -150);
+    ctx.quadraticCurveTo(45, -70, 98, 12); ctx.closePath(); outlined('#d63b3b', 6);
+    shine(-30, -40, 14, 34, 0.5, 0.15);
+    rr(-108, -6, 216, 36, 18); outlined('#f3f0e4', 6);
+    ell(22 + sway, -152, 19, 19); outlined('#f3f0e4', 5);
+  } else if (season === 'halloween') {
+    ell(275, 152, 150, 24); outlined('#3b2a4d', 6);
+    ctx.beginPath(); ctx.moveTo(205, 148); ctx.quadraticCurveTo(230, 60, 300, 8); ctx.quadraticCurveTo(290, 70, 345, 148);
+    ctx.closePath(); outlined('#3b2a4d', 6);
+    rr(212, 122, 128, 22, 6); ctx.fillStyle = C.orange; ctx.fill();
+  } else if (season === 'carnaval') {
+    ctx.beginPath();
+    ctx.moveTo(200 + fx, 238); ctx.quadraticCurveTo(205 + fx, 212, 246 + fx, 214); ctx.quadraticCurveTo(290 + fx, 222, 334 + fx, 214);
+    ctx.quadraticCurveTo(376 + fx, 212, 380 + fx, 238); ctx.quadraticCurveTo(378 + fx, 272, 334 + fx, 278);
+    ctx.quadraticCurveTo(290 + fx, 266, 246 + fx, 278); ctx.quadraticCurveTo(202 + fx, 272, 200 + fx, 238); ctx.closePath();
+    ctx.ellipse(246 + fx, 248, 22, 18, 0, 0, Math.PI * 2);
+    ctx.moveTo(356 + fx, 248); ctx.ellipse(334 + fx, 248, 22, 18, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#7b3fa0'; ctx.fill('evenodd'); ctx.lineWidth = 5; ctx.strokeStyle = C.line; ctx.stroke();
+    ctx.fillStyle = '#f2c94c'; for (const x of [222, 290, 358]) { ell(x + fx, 230, 4, 4); ctx.fill(); }
+  } else if (season === 'verano') {
+    for (const x of [246, 334]) { rr(x - 34 + fx, 226, 68, 44, 16); outlined('#121a1a', 5); shine(x - 16 + fx, 236, 12, 5, -0.2, 0.35); }
+    ctx.strokeStyle = C.line; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.moveTo(280 + fx, 240); ctx.quadraticCurveTo(290 + fx, 232, 300 + fx, 240); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// ---------- dibujo por código ----------
+function drawProcedural(now, face, openL, openR) {
+  const tz = Math.abs(turn);
+  const lx = 248 + tz * 18, rx = 312 - tz * 18;
+  const legs = [[lx, pose.legL, -1], [rx, pose.legR, 1]];
+  if (turn > 0) legs.reverse();                                  // la pierna lejana primero
+  for (const [x, a, side] of legs) drawLeg(x, 540, a, side, sitT > 0.5);
+  ctx.save();
+  ctx.translate(OX, 0); ctx.scale(1 - 0.12 * tz, 1); ctx.translate(-OX, 0);
+  rr(222, 512, 116, 42, 16); outlined(C.dark);                    // cadera
+  rr(254, 346, 52, 40, 10); outlined(C.dark);                     // cuello
+  rr(190, 376, 180, 150, 46); outlined(C.body, 8);                // torso
+  ctx.fillStyle = 'rgba(0,0,0,0.15)'; rr(197, 462, 166, 58, 34); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.09)'; rr(204, 386, 62, 30, 14); ctx.fill();
+  drawEmblem(280 + turn * 10, 450, 40 - tz * 4);
+  drawArm(186 + tz * 12, 404, pose.L1, pose.L2, openL, -1);
+  drawArm(374 - tz * 12, 406, pose.R1, pose.R2, openR, 1);
+  ctx.save();
+  ctx.translate(280, 362); ctx.rotate(-pose.head - 0.03); ctx.translate(-280, -362);
+  drawHead(now, face);
+  drawAccessory(now, 0);
+  ctx.restore();
+  ctx.restore();
+}
+
+// ---------- dibujo con el arte por piezas ----------
+const FACE_ART = {
+  eyes: { normal: 'ojos', wide: 'ojos_sorpresa', closed: 'ojos_cerrados', happy: 'ojos_felices', heart: 'ojos_corazon', dizzy: 'ojos_mareados' },
+  mouth: { smile: 'boca', grin: 'boca_grande', o: 'boca_o', yawn: 'boca_o', tongue: 'boca_lengua', sleep: 'boca_dormido', wobble: 'boca_ondulada' },
+};
+
+function artArm(side, S, a1, a2, open, sc) {
+  const name = side < 0 ? 'izq' : 'der';
+  const E0 = [S[0], S[1] + 60], W0 = [S[0], S[1] + 116];
+  const E = [S[0] + Math.sin(a1) * 60, S[1] + Math.cos(a1) * 60];
+  const W = [E[0] + Math.sin(a2) * 56, E[1] + Math.cos(a2) * 56];
+  Art.draw(ctx, 'brazo_' + name, sc, S, S, a1);
+  Art.draw(ctx, 'antebrazo_' + name, sc, E0, E, a2);
+  Art.draw(ctx, open ? `mano_${name}_abierta` : 'mano_' + name, sc, W0, W, a2);
+  Art.draw(ctx, 'hombro_' + name, sc);
+}
+
+function drawArt(now, face, openL, openR) {
+  const sc = L.R * dpr * 1.15;
+  const profile = motion.mode === 'walk' && Art.has('perfil_torso') && Art.has('perfil_cabeza') && Math.abs(turn) > 0.5;
+  if (profile) { drawArtProfile(now, face, sc); return; }
+
+  for (const [n, P, a] of [['pierna_izq', [248, 540], pose.legL], ['pierna_der', [312, 540], pose.legR]]) {
+    ctx.save();
+    if (sitT > 0.5) { ctx.translate(P[0], P[1]); ctx.scale(1, 0.8); ctx.translate(-P[0], -P[1]); }
+    Art.draw(ctx, n, sc, P, P, a);
+    ctx.restore();
+  }
+  Art.draw(ctx, 'cadera', sc);
+  Art.draw(ctx, 'cuello', sc);
+  Art.draw(ctx, 'torso', sc);
+  artArm(-1, [186, 404], pose.L1, pose.L2, openL, sc);
+  artArm(1, [374, 406], pose.R1, pose.R2, openR, sc);
+
+  ctx.save();
+  ctx.translate(280, 362); ctx.rotate(-pose.head - 0.03); ctx.translate(-280, -362);
+  drawArtHead(now, face, sc);
+  ctx.restore();
+}
+
+function drawArtHead(now, face, sc, noFace) {
+  const lit = lamp * (face.sleep ? 0.7 : 1);
+  // halo de la antena, en la posición girada de la bola
+  if (lit > 0.01) {
+    const c = Math.cos(antenna), s = Math.sin(antenna);
+    const bx = 334 + 18 * c + 78 * s, by = 150 + 18 * s - 78 * c;
+    const g = ctx.createRadialGradient(bx, by, 4, bx, by, 72);
+    g.addColorStop(0, `rgba(255,190,110,${0.55 * lit})`); g.addColorStop(1, 'rgba(255,150,60,0)');
+    ctx.fillStyle = g; ell(bx, by, 72, 72); ctx.fill();
+  }
+  Art.draw(ctx, 'antena', sc, [334, 150], [334, 150], -antenna);
+  if (lit > 0.01) { ctx.globalAlpha = lit; Art.draw(ctx, 'antena_luz', sc, [334, 150], [334, 150], -antenna); ctx.globalAlpha = 1; }
+  Art.draw(ctx, 'cabeza', sc);
+  if (noFace) return;
+
+  ctx.save();
+  if (lamp > 0.01) { ctx.shadowColor = `rgba(80,220,120,${0.6 * lamp})`; ctx.shadowBlur = 36 * lamp * L.R * dpr; }
+  if (cfg.rainbow) ctx.filter = `hue-rotate(${hue - 140}deg)`;
+  if (face.sleep) ctx.filter = (ctx.filter === 'none' ? '' : ctx.filter + ' ') + 'brightness(0.6)';
+  Art.draw(ctx, 'pantalla', sc);
+  ctx.restore();
+
+  const ex = clamp((look.x - 290) / 22, -13, 13), ey = clamp((look.y - 250) / 22, -10, 10);
+  const follow = face.eyes === 'normal' || face.eyes === 'wide';
+  const fx = turn * 14;
+  ctx.save();
+  ctx.translate(fx + (follow ? ex : 0), follow ? ey : 0);
+  if (face.eyes === 'normal' || face.eyes === 'wide') {
+    ctx.translate(290, 248); ctx.scale(1, Math.max(0.08, face.open)); ctx.translate(-290, -248);
+  } else if (face.eyes === 'heart') {
+    const p = 1 + Math.sin(now / 150) * 0.08;
+    ctx.translate(290, 248); ctx.scale(p, p); ctx.translate(-290, -248);
+  } else if (face.eyes === 'dizzy') {
+    ctx.translate(290, 248); ctx.rotate(Math.sin(now / 120) * 0.15); ctx.translate(-290, -248);
+  }
+  Art.draw(ctx, FACE_ART.eyes[face.eyes] || 'ojos', sc);
+  ctx.restore();
+
+  let mouth = FACE_ART.mouth[face.mouth] || 'boca';
+  if (face.mouth === 'talk') mouth = Math.floor(now / 90) % 2 ? 'boca_hablar' : 'boca';
+  ctx.save();
+  ctx.translate(fx + ex * 0.4, ey * 0.3);
+  if (face.mouth === 'yawn') { ctx.translate(290, 300); ctx.scale(1 + face.yawn * 0.3, 1 + face.yawn * 1.2); ctx.translate(-290, -300); }
+  Art.draw(ctx, mouth, sc);
+  ctx.restore();
+  drawAccessory(now, sc);
+}
+
+// De perfil (si existe ese arte): mirando a la derecha, volteado para la izquierda
+function drawArtProfile(now, face, sc) {
+  ctx.save();
+  if (turn < 0) { ctx.translate(OX * 2, 0); ctx.scale(-1, 1); }
+  const sw = Math.sin(walkPh) * 0.5;
+  const far = 'brightness(0.72)';
+  const arm = (a1, a2, dark) => {
+    if (dark) ctx.filter = far;
+    const S = [280, 404], E = [280 + Math.sin(a1) * 60, 404 + Math.cos(a1) * 60];
+    Art.draw(ctx, 'perfil_brazo', sc, S, S, a1);
+    Art.draw(ctx, 'perfil_antebrazo', sc, [280, 464], E, a2);
+    Art.draw(ctx, 'perfil_mano', sc, [280, 520], [E[0] + Math.sin(a2) * 56, E[1] + Math.cos(a2) * 56], a2);
+    ctx.filter = 'none';
+  };
+  arm(sw, sw + 0.3, true);
+  ctx.filter = far; Art.draw(ctx, 'perfil_pierna', sc, [280, 540], [280, 540], -sw); ctx.filter = 'none';
+  Art.draw(ctx, 'perfil_pierna', sc, [280, 540], [280, 540], sw);
+  Art.draw(ctx, 'perfil_torso', sc);
+  ctx.save();
+  ctx.translate(280, 362); ctx.rotate(-0.04); ctx.translate(-280, -362);
+  Art.draw(ctx, 'perfil_cabeza', sc);
+  ctx.restore();
+  arm(-sw, -sw + 0.3, false);
+  ctx.restore();
 }
 
 // ---------- bucle principal ----------
@@ -528,6 +774,13 @@ function frame(now) {
 
   T.head = clamp((mouse.x - L.W / 2) / 900, -0.08, 0.08);
 
+  const idleFor = now - lastMouseMove;
+  if (idleFor < 2000) yawned = false;
+  else if (!yawned && idleFor > SLEEP_MS - 6000 && !gesture && (mode === 'stand' || mode === 'sit') && !Bubble.visible()) {
+    yawned = true; startGesture('yawn');
+  }
+  let lookAt = null;
+
   if (gesture) {
     const t = (now - gesture.t0) / gesture.dur;
     const ts = (now - gesture.t0) / 1000;
@@ -562,6 +815,27 @@ function frame(now) {
         const q = Math.sin(((t - post) / (1 - post)) * Math.PI); sx += 0.15 * q; sy -= 0.15 * q;
       }
       k = 0.3;
+    } else if (gesture.type === 'watch') {
+      // brazo izquierdo cruzado delante, mira la muñeca
+      T.L1 = 0.75; T.L2 = 2.3; T.head = -0.1;
+      face.eyes = t > 0.25 && t < 0.85 ? 'normal' : face.eyes; face.mouth = 'o'; k = 0.25;
+      lookAt = { x: 230, y: 330 };
+    } else if (gesture.type === 'yawn') {
+      const q = Math.sin(Math.min(1, t * 1.2) * Math.PI);
+      T.L1 = -0.2 - 2.4 * q; T.L2 = -0.1 - 2.9 * q; T.R1 = 0.2 + 2.4 * q; T.R2 = 0.1 + 2.9 * q;
+      openL = openR = q > 0.5;
+      sy += 0.06 * q; sx -= 0.03 * q;
+      face.eyes = 'closed'; face.mouth = 'yawn'; face.yawn = q; k = 0.15;
+    } else if (gesture.type === 'sneeze') {
+      if (t < 0.42) { T.head = 0.15 * (t / 0.42); face.eyes = 'closed'; face.mouth = 'o'; tilt = -0.06 * (t / 0.42); }
+      else { const q = Math.max(0, 1 - (t - 0.42) * 3); T.head = -0.2 * q; tilt = 0.12 * q; face.eyes = 'closed'; face.mouth = 'grin'; }
+      k = 0.4;
+    } else if (gesture.type === 'trip') {
+      const q = Math.sin(t * Math.PI);
+      tilt = motion.dir * 0.35 * q; by += 6 * q;
+      T.L1 = -1.8 * q; T.L2 = -2.2 * q; T.R1 = 1.8 * q; T.R2 = 2.2 * q; openL = openR = true;
+      T.legL = motion.dir * 0.5 * q; T.legR = -motion.dir * 0.2 * q;
+      face.eyes = 'wide'; face.mouth = 'o'; k = 0.45;
     }
   } else if (mode === 'drag') {
     const ph = now / 120;
@@ -592,8 +866,8 @@ function frame(now) {
     face.eyes = 'happy'; face.mouth = 'grin'; k = 0.35;
   } else if (mode === 'walk') {
     walkPh += 0.16 * L.size;
-    const s = Math.sin(walkPh);
-    T.legL = s * 0.38; T.legR = -s * 0.38;
+    const s = Math.sin(walkPh), sw = 0.38 + 0.22 * Math.abs(turn);
+    T.legL = s * sw; T.legR = -s * sw;
     T.L1 = -0.2 - s * 0.35; T.L2 = -0.1 - s * 0.2;
     T.R1 = 0.2 - s * 0.35; T.R2 = 0.1 - s * 0.2;
     by -= Math.abs(Math.cos(walkPh)) * 5 * L.size;
@@ -620,6 +894,7 @@ function frame(now) {
   else if (now < tongueUntil && !face.sleep) face.mouth = 'tongue';
   else if (Bubble.visible() && face.mouth === 'smile' && !isSleeping) face.mouth = 'talk';
 
+  turn = lerp(turn, mode === 'walk' ? motion.dir : 0, 0.1);
   for (const key in T) pose[key] = lerp(pose[key], T[key], k);
   bodyX = lerp(bodyX, bx, 0.2);
   yOff = lerp(yOff, by, 0.5);
@@ -653,8 +928,9 @@ function frame(now) {
     ell(ax, ay + 2, 72 * L.size * (1 - lift * 0.4), 7 * L.size * (1 - lift * 0.4)); ctx.fill();
   }
 
-  look.x = lerp(look.x, toLocal(mouse.x, mouse.y).x, 0.3);
-  look.y = lerp(look.y, toLocal(mouse.x, mouse.y).y, 0.3);
+  const target = lookAt || toLocal(mouse.x, mouse.y);
+  look.x = lerp(look.x, target.x, 0.3);
+  look.y = lerp(look.y, target.y, 0.3);
 
   // ---- dibujo ----
   ctx.save();
@@ -667,20 +943,8 @@ function frame(now) {
   matrix = ctx.getTransform();
   ctx.lineJoin = 'round';
 
-  drawLeg(248, 540, pose.legL, -1, sitT > 0.5);
-  drawLeg(312, 540, pose.legR, 1, sitT > 0.5);
-  rr(222, 512, 116, 42, 16); outlined(C.dark);                    // cadera
-  rr(254, 346, 52, 40, 10); outlined(C.dark);                     // cuello
-  rr(190, 376, 180, 150, 46); outlined(C.body, 8);                // torso
-  ctx.fillStyle = 'rgba(0,0,0,0.15)'; rr(197, 462, 166, 58, 34); ctx.fill();
-  ctx.fillStyle = 'rgba(255,255,255,0.09)'; rr(204, 386, 62, 30, 14); ctx.fill();
-  drawEmblem(280, 450, 40);
-  drawArm(186, 404, pose.L1, pose.L2, openL, -1);
-  drawArm(374, 406, pose.R1, pose.R2, openR, 1);
-  ctx.save();
-  ctx.translate(280, 362); ctx.rotate(-pose.head - 0.03); ctx.translate(-280, -362);
-  drawHead(now, face);
-  ctx.restore();
+  if (Art.ready) drawArt(now, face, openL, openR);
+  else drawProcedural(now, face, openL, openR);
   ctx.restore();
 
   // Zzz
@@ -705,6 +969,19 @@ setInterval(() => {
 }, 60000);
 setInterval(() => {
   if (!sleeping() && !gesture && !dragging && motion.mode === 'stand' && Math.random() < 0.35) {
-    startGesture(Math.random() < 0.6 ? 'wave' : 'dance');
+    const r = Math.random();
+    startGesture(r < 0.5 ? 'wave' : r < 0.85 ? 'dance' : 'sneeze');
   }
 }, 45000);
+
+// 13:59 y 17:59: mira el reloj
+let lastWatch = '';
+setInterval(() => {
+  const d = new Date(), hm = `${d.getHours()}:${d.getMinutes()}`;
+  if ((hm === '17:59' || hm === '13:59') && hm !== lastWatch && d.getDay() >= 1 && d.getDay() <= 5) {
+    lastWatch = hm;
+    wake(true);
+    startGesture('watch');
+    setTimeout(() => Chatter.say(hm === '17:59' ? 'watch' : 'watchLunch', {}, { important: true }), 1200);
+  }
+}, 15000);

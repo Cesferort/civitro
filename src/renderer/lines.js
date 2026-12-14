@@ -283,6 +283,81 @@ const LINES = {
   flip: ['¡Tachán!', 'Esto en la demo queda genial.'],
   dance: ['Bailando como cuando compila a la primera.'],
   test: ['Probando, probando. ¿Se me oye?', 'Esto es una prueba. Si fuera real, sería un bug.'],
+
+  peer_hello: [
+    'Ha llegado {name}. Ya somos más para no hacer nada.',
+    '{name} acaba de encender a su Civitro. Le saludo de tu parte.',
+    'Otro Civitro en la red: el de {name}. Que no se crea más guapo que yo.',
+    '{name} se ha conectado. Mirad todos ocupados.',
+  ],
+  peer_bye: [
+    '{name} se ha ido. ¿A comer o a por otra oferta?',
+    'Se ha desconectado el Civitro de {name}. Descanse en paz. Hasta mañana.',
+  ],
+  peer_fridaypush: [
+    '{name} acaba de hacer push en {repo}. Un viernes. Preparad las palomitas.',
+    'Atención: {name} ha subido cambios a {repo} un viernes por la tarde. Yo no he visto nada.',
+  ],
+  peer_forcepush: [
+    '{name} ha hecho un force push en {repo}. Alguien va a perder la mañana.',
+    'Force push de {name} en {repo}. Rezad por vuestras ramas.',
+  ],
+  peer_thrown: [
+    '{name} acaba de lanzar a su Civitro por los aires. Esto lo va a saber RRHH.',
+    'Me dicen que {name} maltrata a su Civitro. Yo solo informo.',
+  ],
+
+  git_commit: [
+    'Commit en {repo}. Bien. Ahora el push, que si no no cuenta.',
+    'Otro commit. El historial de {repo} te lo agradece.',
+  ],
+  git_fix: [
+    '«fix». Muy descriptivo. El tú del futuro te va a odiar.',
+    'Un commit llamado «fix». ¿Fix de qué? Nunca lo sabremos.',
+  ],
+  git_wip: ['WIP. O sea, que no funciona pero había que irse.', 'Un WIP. Que no llegue a main, por favor.'],
+  git_lazy: [
+    'Ese mensaje de commit es un crimen.',
+    'Mensaje de commit de tres letras. Arqueólogos del futuro, lo siento.',
+  ],
+  git_finally: ['«Ahora sí». Llevo contados tres «ahora sí» esta semana.', 'Por fin, dice. Ya veremos.'],
+  git_novel: ['Eso no es un mensaje de commit, es una novela por entregas.'],
+  git_revert: ['Un revert. Hacemos como que no ha pasado nada.', 'Revertido. Nadie lo sabrá. Bueno, git sí.'],
+  git_amend: ['Commit retocado. Como si nadie lo hubiera visto.'],
+  git_merge: ['Merge hecho. Que no haya conflictos escondidos.', 'Fusionado. Ahora a ver si compila.'],
+  git_rebase: ['Rebase terminado. Historia reescrita. Muy de vencedores.'],
+  git_reset: ['¿Reset a HEAD~? Algo no salió como esperabas, ¿eh?'],
+  git_push: ['Push hecho. Ya no hay vuelta atrás.', 'Subido. Que la integración continua se apiade de ti.'],
+  git_friday: [
+    '¿Push en viernes por la tarde? Valiente.',
+    'Has hecho push un viernes. Lo he comunicado a la red, por transparencia.',
+  ],
+  git_forcepush: [
+    'Force push. Espero que sepas lo que haces.',
+    'Force push. Acabo de oír llorar a un compañero.',
+  ],
+  'git_checkout-main': ['De vuelta en main. Pisa con cuidado.'],
+
+  meetingOn: ['Uy, micro abierto. Me callo.', 'Reunión detectada. Modo mueble activado.'],
+  meetingOff: ['¿Ya ha acabado la reunión? ¿Se ha decidido algo? Lo suponía.', 'Fin de la reunión. Puedo volver a hablar.'],
+
+  watch: [
+    '17:59. Un minuto. Que nadie me hable.',
+    'Las seis menos uno. Es el minuto más largo del día.',
+  ],
+  watchLunch: ['Las dos menos uno. Huele a tupper.'],
+  sneeze: ['¡Achís! Perdón, polvo en los ventiladores.', '¡Achís! Creo que he pillado un virus. Uno de los de verdad, no de ordenador.'],
+  yawn: ['Uaaah... Qué sueño da este código.', 'Me estoy quedando frito. Literalmente no, espero.'],
+  trip: ['¡Ups! ¿Quién ha dejado ese icono ahí?', 'Nadie ha visto eso.', 'Tropiezo controlado. Como los despliegues.'],
+
+  season_navidad: [
+    '¿Te gusta el gorro? Me lo ha puesto RRHH para la foto de la cena.',
+    'Por Navidad pido una semana sin incidencias. Y un aumento.',
+    'En Navidad las farolas se ponen guapas. Yo también lo intento.',
+  ],
+  season_halloween: ['Buuu. ¿Qué da más miedo, yo o el código heredado?'],
+  season_carnaval: ['Voy disfrazado de robot que no hace nada. Muy logrado, ¿eh?'],
+  season_verano: ['Agosto. Media oficina de vacaciones y la otra media de mal humor.'],
 };
 
 const APP_NAMES = {

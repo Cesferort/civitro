@@ -21,13 +21,28 @@ const CITIES = [
 const $ = (id) => document.getElementById(id);
 const set = (patch) => window.ajustes.set(patch);
 const citySel = $('city');
+let roots0 = null;
 
 for (const [name] of CITIES) citySel.add(new Option(name, name));
 citySel.add(new Option('Otro (coordenadas)', ''));
 
 function render(c) {
   $('size').value = c.size; $('sizeVal').textContent = Math.round(c.size * 100) + ' %';
-  for (const k of ['onTop', 'rainbow', 'walk', 'climb', 'hideFullscreen', 'watchApps', 'sound']) $(k).checked = !!c[k];
+  for (const k of ['onTop', 'rainbow', 'walk', 'climb', 'hideFullscreen', 'watchApps', 'sound', 'seasonal', 'hotkey', 'social', 'gitWatch']) $(k).checked = !!c[k];
+  $('meeting').value = c.meeting;
+  $('meetingText').textContent = c.inMeeting ? 'Ahora mismo hay micro o cámara en uso.' : '';
+  if (c.defaultNick) $('nickname').placeholder = c.defaultNick;
+  if (document.activeElement !== $('nickname')) $('nickname').value = c.nickname || '';
+  $('nickRow').classList.toggle('dis', !c.social);
+  const peers = c.peers || [];
+  $('peersText').textContent = !c.social ? '' : peers.length ? 'En la red: ' + peers.join(', ') + '.' : 'No hay más Civitro a la vista.';
+  const roots = c.gitRoots && c.gitRoots.length ? c.gitRoots : c.defaultRoots || roots0;
+  if (roots) { roots0 = roots; $('rootsText').textContent = roots.join('; '); $('rootsText').title = roots.join('\n'); }
+  $('rootsRow').classList.toggle('dis', !c.gitWatch);
+  if (c.art) {
+    $('artText').textContent = c.art.active ? 'Usando el arte por piezas de src/renderer/art.'
+      : c.art.missing.length ? `Arte incompleto (faltan ${c.art.missing.length} piezas), se dibuja por código.` : 'Dibujo por código.';
+  }
   if ('autostart' in c) $('autostart').checked = c.autostart;
   $('chatter').value = String(c.chatter);
   $('volume').value = c.volume;
@@ -49,7 +64,7 @@ window.ajustes.onConfig(render);
 
 $('size').addEventListener('input', (e) => { $('sizeVal').textContent = Math.round(e.target.value * 100) + ' %'; });
 $('size').addEventListener('change', (e) => set({ size: Number(e.target.value) }));
-for (const k of ['onTop', 'rainbow', 'walk', 'climb', 'hideFullscreen', 'watchApps', 'sound', 'autostart']) {
+for (const k of ['onTop', 'rainbow', 'walk', 'climb', 'hideFullscreen', 'watchApps', 'sound', 'autostart', 'seasonal', 'hotkey', 'social', 'gitWatch']) {
   $(k).addEventListener('change', (e) => set({ [k]: e.target.checked }));
 }
 $('chatter').addEventListener('change', (e) => { set({ chatter: Number(e.target.value) }); window.ajustes.test('talk'); });
@@ -76,3 +91,11 @@ $('lat').addEventListener('change', coords);
 $('lon').addEventListener('change', coords);
 $('lightOffset').addEventListener('change', (e) => set({ lightOffset: clampOffset(Number(e.target.value)) }));
 const clampOffset = (v) => (Number.isFinite(v) ? Math.max(-60, Math.min(60, Math.round(v))) : 0);
+
+$('meeting').addEventListener('change', (e) => set({ meeting: e.target.value }));
+$('nickname').addEventListener('change', (e) => set({ nickname: e.target.value.trim() }));
+$('phrases').addEventListener('click', () => window.ajustes.phrases());
+$('pickRoot').addEventListener('click', async () => {
+  const dir = await window.ajustes.pickFolder();
+  if (dir) set({ gitRoots: [dir] });
+});

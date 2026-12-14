@@ -17,7 +17,7 @@
   .hint { color: var(--dim); font-size: 12px; margin: 2px 0 6px; }
   input[type=range] { width: 160px; accent-color: var(--green); }
   input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--green); }
-  input[type=time], input[type=number], select {
+  input[type=time], input[type=number], input[type=text], select {
     background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; font: inherit;
   }
   input[type=number] { width: 96px; }
@@ -40,6 +40,8 @@
   <div class="row"><label for="size">Tamaño</label><input id="size" type="range" min="0.7" max="1.6" step="0.05"><span class="val" id="sizeVal"></span></div>
   <div class="row"><label for="onTop">Siempre encima</label><input id="onTop" type="checkbox"></div>
   <div class="row"><label for="rainbow">Pantalla arcoíris</label><input id="rainbow" type="checkbox"></div>
+  <div class="row"><label for="seasonal">Disfraces de temporada</label><input id="seasonal" type="checkbox"></div>
+  <p class="hint" id="artText"></p>
 </section>
 
 <section>
@@ -48,6 +50,26 @@
   <div class="row" id="climbRow"><label for="climb">Subirse a las ventanas</label><input id="climb" type="checkbox"></div>
   <div class="row"><label for="hideFullscreen">Esconderse con apps a pantalla completa</label><input id="hideFullscreen" type="checkbox"></div>
   <div class="row"><label for="autostart">Iniciar con Windows</label><input id="autostart" type="checkbox"></div>
+  <div class="row"><label for="hotkey">Ctrl+Alt+C para esconderlo y sacarlo</label><input id="hotkey" type="checkbox"></div>
+  <div class="row"><label for="meeting">Con micro o cámara en uso</label>
+    <select id="meeting">
+      <option value="quiet">Se calla</option>
+      <option value="hide">Se esconde</option>
+      <option value="off">Le da igual</option>
+    </select>
+  </div>
+  <p class="hint" id="meetingText"></p>
+</section>
+
+<section>
+  <h2>Oficina</h2>
+  <div class="row"><label for="social">Hablar con otros Civitro de la red</label><input id="social" type="checkbox"></div>
+  <div class="row" id="nickRow"><label for="nickname">Tu nombre para los demás</label><input id="nickname" type="text" maxlength="40"></div>
+  <p class="hint" id="peersText"></p>
+  <div class="row"><label for="gitWatch">Comentar lo que haces con git</label><input id="gitWatch" type="checkbox"></div>
+  <div class="row" id="rootsRow"><label>Carpeta de repositorios</label><span class="val" id="rootsText" style="text-align:left;flex:2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span><button id="pickRoot">Cambiar</button></div>
+  <p class="hint">Lee los registros de .git de los repositorios que haya ahí. Solo avisa a la red de los push en viernes y los force push.</p>
+  <div class="row"><label>Frases propias</label><button id="phrases">Abrir mis frases</button></div>
 </section>
 
 <section>
