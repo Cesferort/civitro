@@ -725,8 +725,31 @@ function drawArtProfile(now, face, sc) {
   ctx.save();
   ctx.translate(280, 362); ctx.rotate(-0.04); ctx.translate(-280, -362);
   Art.draw(ctx, 'perfil_cabeza', sc);
+  drawProfileFace(now, face, sc);
   ctx.restore();
   arm(-sw, -sw + 0.3, false);
+  ctx.restore();
+}
+
+// La cara y los disfraces de frente, estrechados para que quepan en la cabeza de perfil.
+// Pantalla de perfil centrada en x=308, cabeza en x=298.
+function squeeze(cx, from, k) { ctx.translate(cx, 0); ctx.scale(k, 1); ctx.translate(-from, 0); }
+function drawProfileFace(now, face, sc) {
+  ctx.save();
+  squeeze(308, 290, 0.5);
+  ctx.save();
+  if (face.eyes === 'normal' || face.eyes === 'wide') { ctx.translate(0, 248); ctx.scale(1, Math.max(0.08, face.open)); ctx.translate(0, -248); }
+  Art.draw(ctx, FACE_ART.eyes[face.eyes] || 'ojos', sc);
+  ctx.restore();
+  Art.draw(ctx, Bubble.visible() && Math.floor(now / 90) % 2 ? 'boca_hablar' : FACE_ART.mouth[face.mouth] || 'boca', sc);
+  ctx.restore();
+  if (!season) return;
+  ctx.save();
+  if (season === 'navidad' || season === 'halloween') squeeze(298, 280, 0.66);
+  else squeeze(308, 290, 0.5);
+  const t = turn; turn = 0;                                      // el dibujo por código no debe desplazarse otra vez
+  drawAccessory(now, sc);
+  turn = t;
   ctx.restore();
 }
 
