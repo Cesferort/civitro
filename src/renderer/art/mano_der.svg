@@ -1,5 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 768">
-<ellipse cx="388.0" cy="530.0" rx="9.0" ry="8.0" fill="#7eaa9c" stroke="#0f2326" stroke-width="5"/>
-<ellipse cx="374.0" cy="540.0" rx="18.0" ry="20.0" fill="#7eaa9c" stroke="#0f2326" stroke-width="6"/>
-<ellipse cx="368.0" cy="532.0" rx="6.0" ry="5.0" fill="#fff" fill-opacity="0.28" transform="rotate(-28 368.0 532.0)"/>
+<defs><clipPath id="mr">
+<rect x="351" y="512" width="46" height="48" rx="20"/>
+<ellipse cx="352" cy="524" rx="12" ry="10"/>
+</clipPath></defs>
+<rect x="351" y="512" width="46" height="48" rx="20" fill="#6e978b" stroke="#0f2326" stroke-width="7" stroke-linejoin="round"/>
+<ellipse cx="352" cy="524" rx="12" ry="10" fill="#6e978b" stroke="#0f2326" stroke-width="7" stroke-linejoin="round"/>
+<rect x="351" y="512" width="46" height="48" rx="20" fill="#6e978b"/>
+<ellipse cx="352" cy="524" rx="12" ry="10" fill="#6e978b"/>
+<g clip-path="url(#mr)"><ellipse cx="384" cy="526" rx="16" ry="8" fill="#93bdb0"/><rect x="300" y="542" width="120" height="40" fill="#4a7068"/></g>
 </svg>

@@ -1,3 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 768">
-<rect x="214.0" y="504.0" width="132.0" height="50.0" rx="20.0" fill="#2b4846" stroke="#0f2326" stroke-width="7" stroke-linejoin="round"/><ellipse cx="250.0" cy="516.0" rx="16.0" ry="6.0" fill="#fff" fill-opacity="0.08" transform="rotate(-28 250.0 516.0)"/>
+<defs><clipPath id="hip"><path d="M214 518 C206 496 236 486 280 488 C324 486 354 496 346 518 C356 540 324 556 280 558 C236 556 204 540 214 518 Z"/></clipPath></defs>
+<path d="M214 518 C206 496 236 486 280 488 C324 486 354 496 346 518 C356 540 324 556 280 558 C236 556 204 540 214 518 Z" fill="#2b4846"/>
+<g clip-path="url(#hip)">
+<path d="M210 530 Q280 514 350 530 L350 566 L210 566 Z" fill="#1a312f"/><path d="M214 504 Q250 512 286 504 L286 520 L214 520 Z" fill="#3d5c58"/></g>
+<path d="M214 518 C206 496 236 486 280 488 C324 486 354 496 346 518 C356 540 324 556 280 558 C236 556 204 540 214 518 Z" fill="none" stroke="#0f2326" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
 </svg>

@@ -1,5 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 768">
-<defs><linearGradient id="scr" x1="0" y1="178" x2="0" y2="330" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#2ea858"/><stop offset="1" stop-color="#16683a"/></linearGradient></defs>
-<rect x="196.0" y="178.0" width="188.0" height="152.0" rx="30.0" fill="url(#scr)" stroke="#0f2326" stroke-width="6" stroke-linejoin="round"/>
-<rect x="210" y="188" width="160" height="42" rx="18" fill="#fff" fill-opacity="0.14"/>
+<defs>
+<linearGradient id="scr" x1="0" y1="176" x2="0" y2="340" gradientUnits="userSpaceOnUse">
+<stop offset="0" stop-color="#2ea858"/><stop offset="1" stop-color="#16683a"/>
+</linearGradient>
+<clipPath id="sc"><rect x="188" y="176" width="204" height="164" rx="22"/></clipPath>
+</defs>
+<rect x="188" y="176" width="204" height="164" rx="22" fill="url(#scr)"/>
+<g clip-path="url(#sc)">
+<rect x="204" y="184" width="164" height="36" rx="16" fill="#8ed4a8" fill-opacity="0.45"/>
+<rect x="188" y="304" width="204" height="36" fill="#0f5c32" fill-opacity="0.28"/>
+</g>
+<rect x="188" y="176" width="204" height="164" rx="22" fill="none" stroke="#0f2326" stroke-width="6"/>
 </svg>
