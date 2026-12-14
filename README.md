@@ -82,7 +82,7 @@ src/settings/   ventana de ajustes
 build/          icono, script del instalador y afterPack
 ```
 
-El arte nuevo se está haciendo por piezas: el encargo está en `docs/arte/ENCARGO.md` y los archivos van en `src/renderer/art/`. Mientras falte alguna pieza obligatoria se sigue usando el dibujo por código; en Ajustes → Aspecto se ve cuál está en uso.
+Civitro se dibuja con piezas SVG en `src/renderer/art/`. Cómo están hechas y qué respetar al cambiarlas está en `docs/arte/ARTE.md`, y `docs/arte/hoja.html` las monta todas para revisarlas. Si falta alguna pieza obligatoria se usa el dibujo por código; en Ajustes → Aspecto se ve cuál está en uso.
 
 Los sonidos que se pueden sustituir son: blip, boing, jump, land, whee, poke, lightsOn, lightsOff, grumble, sneeze, yawn, trip, tick y ping.
 

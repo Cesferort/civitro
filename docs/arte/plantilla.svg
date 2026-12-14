@@ -29,12 +29,10 @@
     <rect x="361" y="466" width="26" height="56" rx="13" fill="#c86"/>
     <ellipse cx="374" cy="540" rx="20" ry="22" fill="#da7"/>
     <circle cx="374" cy="406" r="32" fill="#a69"/>
-    <!-- cabeza -->
-    <ellipse cx="140" cy="262" rx="36" ry="44" fill="#689"/>
-    <ellipse cx="418" cy="262" rx="36" ry="44" fill="#689"/>
-    <rect x="148" y="146" width="264" height="214" rx="58" fill="#577"/>
-    <rect x="176" y="160" width="228" height="188" rx="44" fill="#9bb"/>
-    <rect x="196" y="178" width="188" height="152" rx="30" fill="#2a5"/>
+    <!-- cabeza: monitor sin orejas -->
+    <rect x="148" y="146" width="264" height="214" rx="36" fill="#577"/>
+    <rect x="176" y="160" width="228" height="188" rx="26" fill="#9bb"/>
+    <rect x="196" y="178" width="188" height="152" rx="18" fill="#2a5"/>
     <ellipse cx="246" cy="248" rx="22" ry="29" fill="#111"/>
     <ellipse cx="334" cy="248" rx="22" ry="29" fill="#111"/>
     <path d="M265 292 Q290 298 315 292 Q290 312 265 292Z" fill="#111"/>
