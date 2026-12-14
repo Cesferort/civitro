@@ -1,14 +1,29 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 768">
-<line x1="324" y1="156" x2="344" y2="90" stroke="#0f2326" stroke-width="11" stroke-linecap="round"/><line x1="324" y1="154" x2="342" y2="92" stroke="#2b4846" stroke-width="5" stroke-linecap="round"/><circle cx="348" cy="76" r="16" fill="#c45e16" stroke="#0f2326" stroke-width="5"/>
-<defs><clipPath id="ph"><path d="M300 146 C364 148 398 196 390 256 C398 324 356 370 300 372 C246 368 214 324 226 256 C232 196 246 150 300 146 Z"/></clipPath></defs>
-<path d="M300 146 C364 148 398 196 390 256 C398 324 356 370 300 372 C246 368 214 324 226 256 C232 196 246 150 300 146 Z" fill="#3a5d5a"/>
+<line x1="330" y1="156" x2="348" y2="90" stroke="#0f2326" stroke-width="11" stroke-linecap="round"/>
+<line x1="330" y1="154" x2="346" y2="92" stroke="#2b4846" stroke-width="5" stroke-linecap="round"/>
+<circle cx="352" cy="76" r="16" fill="#c45e16" stroke="#0f2326" stroke-width="5"/>
+<defs>
+<clipPath id="ph"><rect x="228" y="144" width="176" height="224" rx="40"/></clipPath>
+<clipPath id="pb"><rect x="246" y="158" width="124" height="196" rx="20"/></clipPath>
+<linearGradient id="ps" x1="0" y1="170" x2="0" y2="342" gradientUnits="userSpaceOnUse">
+<stop offset="0" stop-color="#2ea858"/><stop offset="1" stop-color="#16683a"/>
+</linearGradient>
+<clipPath id="psc"><rect x="258" y="170" width="104" height="172" rx="16"/></clipPath>
+</defs>
+<rect x="228" y="144" width="176" height="224" rx="40" fill="#3a5d5a"/>
 <g clip-path="url(#ph)">
-<path d="M220 352 Q300 340 380 352 L380 380 L220 380 Z" fill="#2b4846"/><path d="M230 170 Q270 178 310 170 L310 194 L230 194 Z" fill="#6a9a92"/></g>
-<path d="M300 146 C364 148 398 196 390 256 C398 324 356 370 300 372 C246 368 214 324 226 256 C232 196 246 150 300 146 Z" fill="none" stroke="#0f2326" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
-<defs><clipPath id="pb"><path d="M292 168 C340 166 372 196 368 260 C372 320 340 352 292 350 C258 348 246 300 252 250 C256 200 262 170 292 168 Z"/></clipPath></defs>
-<path d="M292 168 C340 166 372 196 368 260 C372 320 340 352 292 350 C258 348 246 300 252 250 C256 200 262 170 292 168 Z" fill="#86ab9d"/>
+<rect x="228" y="294" width="176" height="80" fill="#2b4846"/>
+<rect x="244" y="154" width="70" height="22" rx="10" fill="#6a9a92"/>
+</g>
+<rect x="228" y="144" width="176" height="224" rx="40" fill="none" stroke="#0f2326" stroke-width="8"/>
+<rect x="246" y="158" width="124" height="196" rx="20" fill="#86ab9d"/>
 <g clip-path="url(#pb)">
-<path d="M270 186 C310 170 360 176 366 198 C330 210 280 206 270 192 Z" fill="#d7eee6"/></g>
-<path d="M292 168 C340 166 372 196 368 260 C372 320 340 352 292 350 C258 348 246 300 252 250 C256 200 262 170 292 168 Z" fill="none" stroke="#0f2326" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
-<defs><linearGradient id="ps" x1="0" y1="180" x2="0" y2="334" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#2ea858"/><stop offset="1" stop-color="#16683a"/></linearGradient><clipPath id="psc"><path d="M308 180 C336 178 352 204 348 260 C350 312 332 336 308 334 C284 332 268 300 270 250 C272 206 284 182 308 180 Z"/></clipPath></defs><path d="M308 180 C336 178 352 204 348 260 C350 312 332 336 308 334 C284 332 268 300 270 250 C272 206 284 182 308 180 Z" fill="url(#ps)"/><g clip-path="url(#psc)"><path d="M286 196 C320 188 346 200 346 214 C320 228 292 220 286 204 Z" fill="#8ed4a8" fill-opacity="0.45"/></g><path d="M308 180 C336 178 352 204 348 260 C350 312 332 336 308 334 C284 332 268 300 270 250 C272 206 284 182 308 180 Z" fill="none" stroke="#0f2326" stroke-width="6"/>
+<rect x="246" y="158" width="124" height="22" fill="#d7eee6"/>
+</g>
+<rect x="246" y="158" width="124" height="196" rx="20" fill="none" stroke="#0f2326" stroke-width="6"/>
+<rect x="258" y="170" width="104" height="172" rx="16" fill="url(#ps)"/>
+<g clip-path="url(#psc)">
+<rect x="264" y="178" width="88" height="28" rx="10" fill="#8ed4a8" fill-opacity="0.4"/>
+</g>
+<rect x="258" y="170" width="104" height="172" rx="16" fill="none" stroke="#0f2326" stroke-width="6"/>
 </svg>
