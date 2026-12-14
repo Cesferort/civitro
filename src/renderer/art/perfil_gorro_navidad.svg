@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 768">
+<defs>
+<clipPath id="cloth"><path d="M 292 156 C 278 120, 236 96, 190 100 C 148 104, 122 132, 112 164 C 106 182, 124 196, 148 188 C 178 176, 206 162, 244 168 C 274 176, 288 166, 292 156 Z"/></clipPath>
+<clipPath id="brim"><path d="M 158 158 C 172 134, 206 126, 246 138 C 278 148, 300 124, 342 134 C 376 142, 396 124, 412 140 C 422 154, 416 168, 404 176 C 382 194, 346 176, 308 186 C 270 196, 232 174, 196 184 C 168 192, 150 172, 158 158 Z"/></clipPath>
+</defs>
+<path d="M 292 156 C 278 120, 236 96, 190 100 C 148 104, 122 132, 112 164 C 106 182, 124 196, 148 188 C 178 176, 206 162, 244 168 C 274 176, 288 166, 292 156 Z" fill="#d63b3b"/>
+<g clip-path="url(#cloth)">
+<path d="M 176 112 C 146 132, 120 154, 114 172 C 146 156, 170 146, 190 128 Z" fill="#a52828"/>
+<ellipse cx="210" cy="112" rx="30" ry="12" fill="#fff" fill-opacity="0.2" transform="rotate(-20 210 112)"/>
+</g>
+<path d="M 292 156 C 278 120, 236 96, 190 100 C 148 104, 122 132, 112 164 C 106 182, 124 196, 148 188 C 178 176, 206 162, 244 168 C 274 176, 288 166, 292 156 Z" fill="none" stroke="#0f2326" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="128" cy="184" r="16" fill="#f4f0e4" stroke="#0f2326" stroke-width="6"/>
+<ellipse cx="122" cy="178" rx="5" ry="3.5" fill="#fff" fill-opacity="0.5"/>
+<path d="M 158 158 C 172 134, 206 126, 246 138 C 278 148, 300 124, 342 134 C 376 142, 396 124, 412 140 C 422 154, 416 168, 404 176 C 382 194, 346 176, 308 186 C 270 196, 232 174, 196 184 C 168 192, 150 172, 158 158 Z" fill="#f4f0e4"/>
+<g clip-path="url(#brim)">
+<rect x="150" y="160" width="270" height="36" fill="#e4d3ae"/>
+<ellipse cx="210" cy="138" rx="18" ry="8" fill="#fff" fill-opacity="0.4"/>
+<ellipse cx="296" cy="136" rx="22" ry="8" fill="#fff" fill-opacity="0.4"/>
+<ellipse cx="372" cy="140" rx="18" ry="8" fill="#fff" fill-opacity="0.35"/>
+</g>
+<path d="M 158 158 C 172 134, 206 126, 246 138 C 278 148, 300 124, 342 134 C 376 142, 396 124, 412 140 C 422 154, 416 168, 404 176 C 382 194, 346 176, 308 186 C 270 196, 232 174, 196 184 C 168 192, 150 172, 158 158 Z" fill="none" stroke="#0f2326" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>
