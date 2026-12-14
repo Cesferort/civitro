@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 768">
+<defs>
+<clipPath id="brim"><ellipse cx="292" cy="152" rx="148" ry="34"/></clipPath>
+<clipPath id="crown"><path d="M 198 150 C 188 112, 220 94, 260 92 C 300 90, 318 112, 310 150 Z"/></clipPath>
+</defs>
+<ellipse cx="292" cy="152" rx="148" ry="34" fill="#e8c872"/>
+<g clip-path="url(#brim)">
+<ellipse cx="300" cy="168" rx="120" ry="16" fill="#d4b05a"/>
+<path d="M 160 146 C 220 134, 270 160, 340 144 C 380 134, 410 150, 430 142" fill="none" stroke="#c9a85a" stroke-width="3"/>
+<path d="M 170 164 C 230 154, 300 176, 370 160" fill="none" stroke="#c9a85a" stroke-width="3"/>
+</g>
+<ellipse cx="292" cy="152" rx="148" ry="34" fill="none" stroke="#0f2326" stroke-width="7"/>
+<path d="M 198 150 C 188 112, 220 94, 260 92 C 300 90, 318 112, 310 150 Z" fill="#e8c872"/>
+<g clip-path="url(#crown)">
+<path d="M 240 98 C 280 92, 312 114, 312 150 L 236 150 Z" fill="#d4b05a"/>
+<path d="M 206 124 C 240 114, 280 130, 304 120" fill="none" stroke="#c9a85a" stroke-width="3"/>
+<ellipse cx="226" cy="114" rx="16" ry="9" fill="#fff" fill-opacity="0.25"/>
+</g>
+<path d="M 198 150 C 188 112, 220 94, 260 92 C 300 90, 318 112, 310 150 Z" fill="none" stroke="#0f2326" stroke-width="7" stroke-linejoin="round"/>
+<path d="M 196 134 C 230 124, 280 128, 312 140 L 306 154 C 260 142, 214 144, 194 152 Z" fill="#d63b3b"/>
+</svg>
