@@ -3,10 +3,6 @@
 <clipPath id="side"><path d="M 214 168 C 190 158, 172 172, 168 194 L 168 332 C 174 354, 196 364, 214 350 Z"/></clipPath>
 <clipPath id="shell"><rect x="214" y="146" width="190" height="214" rx="36"/></clipPath>
 <clipPath id="bezel"><rect x="226" y="166" width="166" height="176" rx="26"/></clipPath>
-<linearGradient id="ps" x1="0" y1="183" x2="0" y2="333" gradientUnits="userSpaceOnUse">
-<stop offset="0" stop-color="#2ea858"/><stop offset="1" stop-color="#16683a"/>
-</linearGradient>
-<clipPath id="screen"><rect x="235" y="183" width="150" height="150" rx="20"/></clipPath>
 </defs>
 <path d="M 214 168 C 190 158, 172 172, 168 194 L 168 332 C 174 354, 196 364, 214 350 Z" fill="#2b4846"/>
 <g clip-path="url(#side)">
@@ -26,10 +22,4 @@
 <rect x="226" y="316" width="166" height="26" fill="#5d8478"/>
 </g>
 <rect x="226" y="166" width="166" height="176" rx="26" fill="none" stroke="#0f2326" stroke-width="7"/>
-<rect x="235" y="183" width="150" height="150" rx="20" fill="url(#ps)"/>
-<g clip-path="url(#screen)">
-<rect x="248" y="192" width="118" height="28" rx="12" fill="#8ed4a8" fill-opacity="0.45"/>
-<rect x="235" y="300" width="150" height="34" fill="#0f5c32" fill-opacity="0.28"/>
-</g>
-<rect x="235" y="183" width="150" height="150" rx="20" fill="none" stroke="#0f2326" stroke-width="6"/>
 </svg>
