@@ -1,0 +1,48 @@
+const { app } = require('electron');
+const path = require('path');
+const fs = require('fs');
+
+const DEFAULTS = {
+  spot: null,              // {x, y} del punto de apoyo (pies), en DIP
+  size: 1,                 // 0.7 – 1.6
+  onTop: true,
+  rainbow: false,
+  sound: true,
+  volume: 0.5,
+  chatter: 2,              // 0 nunca, 1 poco, 2 normal, 3 pesado
+  quiet: { on: false, from: '22:00', to: '08:00' },
+  walk: true,
+  climb: true,
+  hideFullscreen: true,
+  watchApps: true,
+  city: 'Madrid',
+  lat: 40.4168,
+  lon: -3.7038,
+  lightOffset: 0,          // minutos respecto a la puesta/salida de sol
+};
+
+const file = () => path.join(app.getPath('userData'), 'config.json');
+let cache = null;
+
+function load() {
+  if (cache) return cache;
+  let raw = {};
+  try { raw = JSON.parse(fs.readFileSync(file(), 'utf8')); } catch {}
+  cache = { ...DEFAULTS, ...raw, quiet: { ...DEFAULTS.quiet, ...(raw.quiet || {}) } };
+  return cache;
+}
+
+let saveTimer = null;
+function save(patch) {
+  Object.assign(load(), patch);
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(flush, 300);
+  return cache;
+}
+function flush() {
+  clearTimeout(saveTimer);
+  if (!cache) return;
+  try { fs.writeFileSync(file(), JSON.stringify(cache, null, 2)); } catch {}
+}
+
+module.exports = { DEFAULTS, load, save, flush };

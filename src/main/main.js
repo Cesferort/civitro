@@ -1,0 +1,271 @@
+const { app, BrowserWindow, screen, ipcMain, Menu, Tray, nativeImage, dialog, powerMonitor } = require('electron');
+const path = require('path');
+const fs = require('fs');
+const { spawn } = require('child_process');
+const cfg = require('./config');
+const win32 = require('./win32');
+const sun = require('./sun');
+const { createMover } = require('./mover');
+const { createWatcher } = require('./watcher');
+
+const ROOT = path.join(__dirname, '..', '..');
+let win = null, settingsWin = null, tray = null;
+let mover = null, watcher = null;
+let ignoring = true, hiddenByFullscreen = false;
+let rendererState = { sleeping: false, busy: false };
+let lights = null, lightsTimer = null;
+let lastSent = '';
+
+// Medidas de la ventana según el tamaño elegido. El dibujo está hecho en unidades de ~512x768.
+function layout() {
+  const size = cfg.load().size;
+  const R = 0.42 * size;
+  const W = Math.max(300, Math.round(270 * size));
+  const CY = Math.round(570 * R + 130);          // línea de apoyo, medida desde arriba
+  return { size, R, W, CY, H: CY + Math.round(118 * R) + 8, bodyH: 570 * R, halfW: 80 * size };
+}
+
+const ownHwnds = () => [win, settingsWin]
+  .filter((w) => w && !w.isDestroyed())
+  .map((w) => Number(w.getNativeWindowHandle().readBigUInt64LE(0)));
+
+function send(ch, data) {
+  if (win && !win.isDestroyed()) win.webContents.send(ch, data);
+}
+const emit = (type, data = {}) => send('event', { type, ...data });
+
+function sendConfig() {
+  const c = cfg.load();
+  send('config', { ...c, layout: layout(), lights: !!lights, muteUntil });
+  if (settingsWin && !settingsWin.isDestroyed()) settingsWin.webContents.send('config', { ...c, lights: !!lights, sunTimes: sunInfo() });
+}
+
+// ---------- bucle ----------
+// Va rápido solo cuando hace falta: moviéndose o con el ratón cerca. Dormido apenas consulta.
+let last = Date.now();
+function tick() {
+  const now = Date.now();
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  let delay = 120;
+
+  if (win && !win.isDestroyed() && !hiddenByFullscreen) {
+    mover.step(dt, { blocked: rendererState.sleeping || rendererState.busy || inQuietHours() });
+    const c = screen.getCursorScreenPoint();
+    const b = win.getBounds();
+    const rel = { x: c.x - b.x, y: c.y - b.y };
+    const near = Math.abs(rel.x - b.width / 2) < 700 && Math.abs(rel.y - b.height / 2) < 600;
+    const s = mover.state;
+    const msg = { cx: rel.x, cy: rel.y, mode: s.mode, dir: s.dir, vx: Math.round(s.vx), vy: Math.round(s.vy), surf: mover.surfaceKind() };
+    const key = JSON.stringify(msg);
+    if (key !== lastSent) { lastSent = key; send('tick', msg); }
+
+    if (mover.moving()) delay = 16;
+    else if (rendererState.sleeping) delay = 400;
+    else if (near) delay = 33;
+  } else {
+    delay = 1000;
+  }
+  setTimeout(tick, delay);
+}
+
+// ---------- pantalla completa ----------
+function checkFullscreen() {
+  if (!win || win.isDestroyed()) return;
+  const want = cfg.load().hideFullscreen && isFullscreenBusy();
+  if (want === hiddenByFullscreen) return;
+  hiddenByFullscreen = want;
+  if (want) win.hide();
+  else { win.showInactive(); mover.place(); }
+  send('hidden', want);
+}
+function isFullscreenBusy() {
+  const st = win32.busyState();
+  if (st === 2 || st === 3 || st === 4) return true;
+  const fg = win32.foreground();
+  if (!fg || !fg.rect || ownHwnds().includes(fg.hwnd)) return false;
+  if (['Progman', 'WorkerW', 'Shell_TrayWnd'].includes(fg.cls)) return false;
+  const r = screen.screenToDipRect(null, { x: fg.rect.left, y: fg.rect.top, width: fg.rect.right - fg.rect.left, height: fg.rect.bottom - fg.rect.top });
+  const d = screen.getDisplayMatching(r).bounds;
+  return r.x <= d.x && r.y <= d.y && r.x + r.width >= d.x + d.width && r.y + r.height >= d.y + d.height;
+}
+
+// ---------- reloj astronómico ----------
+function sunInfo() {
+  const c = cfg.load();
+  const t = sun.sunTimes(new Date(), c.lat, c.lon);
+  const fmt = (d) => (d ? d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) : '—');
+  const off = c.lightOffset * 60000;
+  return { on: fmt(t.set && new Date(t.set.getTime() + off)), off: fmt(t.rise && new Date(t.rise.getTime() - off)) };
+}
+function updateLights() {
+  clearTimeout(lightsTimer);
+  const c = cfg.load();
+  const now = new Date();
+  const on = sun.lightsOn(now, c.lat, c.lon, c.lightOffset);
+  if (lights !== null && on !== lights) emit('lights', { on });
+  lights = on;
+  sendConfig();
+  const next = sun.nextSwitch(now, c.lat, c.lon, c.lightOffset);
+  lightsTimer = setTimeout(updateLights, Math.min(Math.max(next - now + 1000, 5000), 3600000));
+}
+
+// ---------- silencio ----------
+let muteUntil = 0;
+function inQuietHours() {
+  if (Date.now() < muteUntil) return true;
+  const q = cfg.load().quiet;
+  if (!q.on) return false;
+  const now = new Date();
+  const m = now.getHours() * 60 + now.getMinutes();
+  const toMin = (s) => { const [h, mm] = s.split(':').map(Number); return h * 60 + (mm || 0); };
+  const a = toMin(q.from), b = toMin(q.to);
+  return a <= b ? m >= a && m < b : m >= a || m < b;
+}
+
+// ---------- ventanas ----------
+function createWindow() {
+  const L = layout();
+  const c = cfg.load();
+  win = new BrowserWindow({
+    width: L.W, height: L.H, x: 0, y: 0,
+    transparent: true, frame: false, resizable: false, hasShadow: false, show: false,
+    skipTaskbar: true, alwaysOnTop: c.onTop, focusable: true, backgroundColor: '#00000000',
+    webPreferences: { preload: path.join(__dirname, '..', 'preload.js'), backgroundThrottling: false },
+  });
+  win.setAlwaysOnTop(c.onTop, 'floating');
+  win.setIgnoreMouseEvents(true, { forward: true });
+  win.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
+  win.webContents.on('did-finish-load', () => {
+    sendConfig();
+    win.showInactive();
+    emit('hello', {});
+  });
+
+  mover = createMover({ getWin: () => win, layout, cfg, emit, ownHwnds });
+  mover.start();
+}
+
+function openSettings() {
+  if (settingsWin && !settingsWin.isDestroyed()) { settingsWin.show(); settingsWin.focus(); return; }
+  settingsWin = new BrowserWindow({
+    width: 460, height: 720, resizable: false, minimizable: false, maximizable: false,
+    title: 'Ajustes de Civitro', icon: path.join(ROOT, 'icon.png'), autoHideMenuBar: true,
+    webPreferences: { preload: path.join(__dirname, '..', 'settings', 'preload.js') },
+  });
+  settingsWin.setMenu(null);
+  settingsWin.loadFile(path.join(__dirname, '..', 'settings', 'settings.html'));
+  settingsWin.webContents.on('did-finish-load', sendConfig);
+  settingsWin.on('closed', () => { settingsWin = null; cfg.flush(); });
+}
+
+function applyConfig(patch) {
+  const before = cfg.load();
+  const sizeChanged = patch.size !== undefined && patch.size !== before.size;
+  const sunChanged = ['lat', 'lon', 'lightOffset'].some((k) => patch[k] !== undefined && patch[k] !== before[k]);
+  cfg.save(patch);
+  if ('onTop' in patch) win.setAlwaysOnTop(patch.onTop, 'floating');
+  if ('autostart' in patch) setAutostart(patch.autostart);
+  if (sizeChanged) mover.relayout();
+  if (sunChanged) updateLights(); else sendConfig();
+  if ('hideFullscreen' in patch) checkFullscreen();
+}
+
+// ---------- arranque con Windows / desinstalar ----------
+const loginOpts = () => ({ path: process.execPath, name: 'Civitro' });
+const autostartOn = () => app.getLoginItemSettings(loginOpts()).openAtLogin;
+function setAutostart(on) { app.setLoginItemSettings({ ...loginOpts(), openAtLogin: on }); }
+
+async function uninstall() {
+  const { response } = await dialog.showMessageBox(win, {
+    type: 'question', buttons: ['Desinstalar', 'Cancelar'], defaultId: 1, cancelId: 1,
+    title: 'Desinstalar Civitro', message: '¿Seguro que quieres desinstalar a Civitro?',
+    detail: 'Se irá sin rencor. Bueno, con un poco.',
+  });
+  if (response !== 0) return;
+  setAutostart(false);
+  const u = path.join(path.dirname(process.execPath), 'Uninstall Civitro.exe');
+  if (app.isPackaged && fs.existsSync(u)) spawn(u, [], { detached: true, stdio: 'ignore' }).unref();
+  else await dialog.showMessageBox(win, { type: 'info', title: 'Civitro', message: 'No encuentro el desinstalador. Si lo estás ejecutando desde el código, basta con borrar la carpeta.' });
+  app.quit();
+}
+
+// ---------- menú ----------
+function buildMenu() {
+  const c = cfg.load();
+  const muted = Date.now() < muteUntil;
+  return Menu.buildFromTemplate([
+    { label: 'Di algo', click: () => emit('poke-talk') },
+    { label: 'Saludar', click: () => send('gesture', 'wave') },
+    { label: 'Bailar', click: () => send('gesture', 'dance') },
+    { label: 'Voltereta', click: () => send('gesture', 'flip') },
+    { label: 'Bájate de ahí', enabled: mover.surfaceKind() === 'win', click: () => mover.toFloor() },
+    { type: 'separator' },
+    { label: 'Pasear', type: 'checkbox', checked: c.walk, click: (i) => applyConfig({ walk: i.checked }) },
+    { label: 'Subirse a las ventanas', type: 'checkbox', checked: c.climb, enabled: win32.available(), click: (i) => applyConfig({ climb: i.checked }) },
+    { label: muted ? 'Quitar silencio' : 'Silencio durante 1 hora', click: () => { muteUntil = muted ? 0 : Date.now() + 3600000; sendConfig(); if (!muted) emit('muted'); } },
+    { label: 'Ajustes…', click: openSettings },
+    { type: 'separator' },
+    { label: 'Cerrar Civitro', click: () => app.quit() },
+    { label: 'Desinstalar…', enabled: app.isPackaged, click: uninstall },
+  ]);
+}
+
+// ---------- IPC ----------
+ipcMain.on('set-ignore', (_e, ignore) => {
+  if (!win || mover.state.mode === 'drag' || ignore === ignoring) return;
+  ignoring = ignore;
+  win.setIgnoreMouseEvents(ignore, { forward: true });
+});
+ipcMain.on('drag-start', () => mover.dragStart());
+ipcMain.on('drag-end', () => mover.dragEnd());
+ipcMain.on('menu', () => buildMenu().popup({ window: win }));
+ipcMain.on('state', (_e, st) => { rendererState = { ...rendererState, ...st }; });
+ipcMain.handle('settings:get', () => ({ ...cfg.load(), autostart: autostartOn(), lights: !!lights, sunTimes: sunInfo(), win32: win32.available(), version: app.getVersion() }));
+ipcMain.on('settings:set', (_e, patch) => applyConfig(patch));
+ipcMain.on('settings:test', (_e, what) => emit('test', { what }));
+
+// ---------- arranque ----------
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    if (!win) return;
+    if (hiddenByFullscreen) return;
+    win.showInactive();
+    send('gesture', 'flip');
+    emit('second');
+  });
+
+  app.whenReady().then(() => {
+    app.setAppUserModelId('es.dinalan.civitro');
+    createWindow();
+
+    const icon = nativeImage.createFromPath(path.join(ROOT, 'icon.png')).resize({ width: 16, height: 16 });
+    tray = new Tray(icon);
+    tray.setToolTip('Civitro');
+    tray.on('click', () => { if (!hiddenByFullscreen) { win.showInactive(); send('gesture', 'flip'); } });
+    tray.on('right-click', () => tray.popUpContextMenu(buildMenu()));
+
+    watcher = createWatcher({ emit, ownHwnds, enabled: () => cfg.load().watchApps && !hiddenByFullscreen });
+    watcher.start();
+    setInterval(checkFullscreen, 1500);
+    updateLights();
+    tick();
+
+    screen.on('display-metrics-changed', () => { mover.relayout(); send('dpr'); });
+    screen.on('display-removed', () => mover.toFloor());
+    powerMonitor.on('lock-screen', () => { lockedAt = Date.now(); });
+    powerMonitor.on('unlock-screen', () => { if (lockedAt) emit('unlock', { mins: Math.round((Date.now() - lockedAt) / 60000) }); lockedAt = 0; });
+    powerMonitor.on('resume', () => { updateLights(); emit('resume'); });
+    setInterval(() => {
+      const idle = powerMonitor.getSystemIdleTime();
+      if (idle > 600) wasIdle = Math.max(wasIdle, idle);
+      else if (wasIdle && idle < 5) { if (!lockedAt) emit('back', { mins: Math.round(wasIdle / 60) }); wasIdle = 0; }
+    }, 3000);
+  });
+}
+let lockedAt = 0, wasIdle = 0;
+
+app.on('window-all-closed', () => app.quit());
+app.on('before-quit', () => { cfg.flush(); if (watcher) watcher.stop(); });

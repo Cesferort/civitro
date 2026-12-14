@@ -1,0 +1,67 @@
+{
+  "name": "civitro",
+  "productName": "Civitro",
+  "version": "1.1.0",
+  "description": "Civitro, tu compañero de escritorio",
+  "main": "src/main/main.js",
+  "author": "Javi y César Ferreiro",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --x64 --publish never"
+  },
+  "dependencies": {
+    "koffi": "^2.9.0"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8",
+    "png2icons": "^2.0.1",
+    "resedit": "^2.0.3"
+  },
+  "build": {
+    "appId": "es.dinalan.civitro",
+    "productName": "Civitro",
+    "copyright": "Javi y César Ferreiro",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "icon.png",
+      "package.json",
+      "!node_modules/koffi/src/**",
+      "!node_modules/koffi/doc/**",
+      "!node_modules/koffi/build/koffi/!(win32_x64)/**"
+    ],
+    "asarUnpack": [
+      "node_modules/koffi/**/*.node"
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        "nsis"
+      ],
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "installerLanguages": [
+        "es_ES"
+      ],
+      "language": "3082",
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Civitro",
+      "uninstallDisplayName": "Civitro",
+      "deleteAppDataOnUninstall": true,
+      "runAfterFinish": true,
+      "include": "build/installer.nsh",
+      "artifactName": "Civitro-Setup-${version}.${ext}"
+    },
+    "afterPack": "./build/afterPack.js"
+  }
+}

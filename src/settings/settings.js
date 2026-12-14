@@ -1,0 +1,78 @@
+const CITIES = [
+  ['A Coruña', 43.3623, -8.4115], ['Albacete', 38.9943, -1.8585], ['Alicante', 38.3452, -0.4810],
+  ['Almería', 36.8340, -2.4637], ['Badajoz', 38.8794, -6.9707], ['Barcelona', 41.3874, 2.1686],
+  ['Bilbao', 43.2630, -2.9350], ['Burgos', 42.3439, -3.6969], ['Cáceres', 39.4753, -6.3724],
+  ['Cádiz', 36.5271, -6.2886], ['Castellón', 39.9864, -0.0513], ['Ciudad Real', 38.9848, -3.9274],
+  ['Córdoba', 37.8882, -4.7794], ['Cuenca', 40.0704, -2.1374], ['Girona', 41.9794, 2.8214],
+  ['Granada', 37.1773, -3.5986], ['Guadalajara', 40.6333, -3.1667], ['Huelva', 37.2614, -6.9447],
+  ['Huesca', 42.1401, -0.4089], ['Jaén', 37.7796, -3.7849], ['Las Palmas', 28.1235, -15.4363],
+  ['León', 42.5987, -5.5671], ['Lleida', 41.6176, 0.6200], ['Logroño', 42.4627, -2.4449],
+  ['Lugo', 43.0097, -7.5560], ['Madrid', 40.4168, -3.7038], ['Málaga', 36.7213, -4.4214],
+  ['Murcia', 37.9922, -1.1307], ['Ourense', 42.3358, -7.8639], ['Oviedo', 43.3614, -5.8494],
+  ['Palencia', 42.0095, -4.5288], ['Palma', 39.5696, 2.6502], ['Pamplona', 42.8125, -1.6458],
+  ['Pontevedra', 42.4310, -8.6444], ['Salamanca', 40.9701, -5.6635], ['San Sebastián', 43.3183, -1.9812],
+  ['Santa Cruz de Tenerife', 28.4636, -16.2518], ['Santander', 43.4623, -3.8100], ['Santiago de Compostela', 42.8782, -8.5448],
+  ['Segovia', 40.9429, -4.1088], ['Sevilla', 37.3891, -5.9845], ['Soria', 41.7666, -2.4790],
+  ['Tarragona', 41.1189, 1.2445], ['Teruel', 40.3457, -1.1065], ['Toledo', 39.8628, -4.0273],
+  ['Valencia', 39.4699, -0.3763], ['Valladolid', 41.6523, -4.7245], ['Vigo', 42.2406, -8.7207],
+  ['Vitoria', 42.8467, -2.6716], ['Zamora', 41.5034, -5.7467], ['Zaragoza', 41.6488, -0.8891],
+];
+
+const $ = (id) => document.getElementById(id);
+const set = (patch) => window.ajustes.set(patch);
+const citySel = $('city');
+
+for (const [name] of CITIES) citySel.add(new Option(name, name));
+citySel.add(new Option('Otro (coordenadas)', ''));
+
+function render(c) {
+  $('size').value = c.size; $('sizeVal').textContent = Math.round(c.size * 100) + ' %';
+  for (const k of ['onTop', 'rainbow', 'walk', 'climb', 'hideFullscreen', 'watchApps', 'sound']) $(k).checked = !!c[k];
+  if ('autostart' in c) $('autostart').checked = c.autostart;
+  $('chatter').value = String(c.chatter);
+  $('volume').value = c.volume;
+  $('quietOn').checked = c.quiet.on; $('quietFrom').value = c.quiet.from; $('quietTo').value = c.quiet.to;
+  $('quietTimes').classList.toggle('dis', !c.quiet.on);
+  citySel.value = CITIES.some(([n]) => n === c.city) ? c.city : '';
+  $('coords').classList.toggle('dis', citySel.value !== '');
+  if (document.activeElement !== $('lat')) $('lat').value = c.lat;
+  if (document.activeElement !== $('lon')) $('lon').value = c.lon;
+  if (document.activeElement !== $('lightOffset')) $('lightOffset').value = c.lightOffset;
+  if (c.sunTimes) $('sunText').textContent = `Hoy enciende a las ${c.sunTimes.on} y apaga a las ${c.sunTimes.off}. Ahora ${c.lights ? 'encendido' : 'apagado'}.`;
+  $('lamp').classList.toggle('on', !!c.lights);
+  if (c.win32 === false) { $('climbRow').classList.add('dis'); $('climb').checked = false; }
+  if (c.version) $('version').textContent = `Civitro ${c.version} · Javi y César Ferreiro`;
+}
+
+window.ajustes.get().then(render);
+window.ajustes.onConfig(render);
+
+$('size').addEventListener('input', (e) => { $('sizeVal').textContent = Math.round(e.target.value * 100) + ' %'; });
+$('size').addEventListener('change', (e) => set({ size: Number(e.target.value) }));
+for (const k of ['onTop', 'rainbow', 'walk', 'climb', 'hideFullscreen', 'watchApps', 'sound', 'autostart']) {
+  $(k).addEventListener('change', (e) => set({ [k]: e.target.checked }));
+}
+$('chatter').addEventListener('change', (e) => { set({ chatter: Number(e.target.value) }); window.ajustes.test('talk'); });
+$('volume').addEventListener('change', (e) => set({ volume: Number(e.target.value) }));
+$('testSound').addEventListener('click', () => window.ajustes.test('sound'));
+
+function quiet() {
+  set({ quiet: { on: $('quietOn').checked, from: $('quietFrom').value || '22:00', to: $('quietTo').value || '08:00' } });
+  $('quietTimes').classList.toggle('dis', !$('quietOn').checked);
+}
+for (const id of ['quietOn', 'quietFrom', 'quietTo']) $(id).addEventListener('change', quiet);
+
+citySel.addEventListener('change', () => {
+  const c = CITIES.find(([n]) => n === citySel.value);
+  $('coords').classList.toggle('dis', !!c);
+  if (c) set({ city: c[0], lat: c[1], lon: c[2] });
+  else set({ city: '' });
+});
+function coords() {
+  const lat = Number($('lat').value), lon = Number($('lon').value);
+  if (Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) set({ city: '', lat, lon });
+}
+$('lat').addEventListener('change', coords);
+$('lon').addEventListener('change', coords);
+$('lightOffset').addEventListener('change', (e) => set({ lightOffset: clampOffset(Number(e.target.value)) }));
+const clampOffset = (v) => (Number.isFinite(v) ? Math.max(-60, Math.min(60, Math.round(v))) : 0);
