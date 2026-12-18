@@ -7,6 +7,9 @@ const PEER_TIMEOUT = 3 * 60000;
 
 const CHAT_MAX = 140;   // lo que cabe en el bocadillo
 const CHAT_GAP = 3000;
+// Lo que se le puede mandar a un compañero concreto; viaja solo el número
+const NUDGES = ['👋 ¡Hola!', '☕ ¿Un café?', '🍽️ ¿Comemos?', '💪 ¡Ánimo!', '🙌 ¡Choca esos cinco!', '🚀 ¡Buen trabajo!'];
+const NUDGE_GAP = 5000;
 
 function createSocial({ getName, enabled, onPeer, onChat, version }) {
   const id = crypto.randomBytes(6).toString('hex');
@@ -14,7 +17,16 @@ function createSocial({ getName, enabled, onPeer, onChat, version }) {
   let sock = null, ping = null, sweep = null;
   const lastSent = {};
   const seenChat = new Set();
-  let lastChat = 0;
+  let lastChat = 0, lastNudge = 0;
+
+  // Saludo a un Civitro concreto: va por difusión, pero solo lo atiende el destinatario
+  function sendNudge(to, i) {
+    if (!sock || !peers.has(to) || !NUDGES[i] || Date.now() - lastNudge < NUDGE_GAP) return false;
+    lastNudge = Date.now();
+    const msg = Buffer.from(JSON.stringify({ app: 'civitro', v: 1, id, name: getName(), version, type: 'nudge', data: { to, i } }));
+    sock.send(msg, PORT, '255.255.255.255', () => {});
+    return peers.get(to).name;
+  }
 
   // Mensajes de la oficina: sin nombre ni id del equipo, solo un id del mensaje para no repetirlo
   function sendChat(text) {
@@ -54,6 +66,11 @@ function createSocial({ getName, enabled, onPeer, onChat, version }) {
     if (m.type === 'bye') { peers.delete(m.id); onPeer('bye', name, m.data); return; }
     if (!known && m.type === 'ping') { onPeer('hello', name, {}); send('ping'); return; }
     if (m.type === 'hello') { if (!known) send('ping'); onPeer('hello', name, m.data); return; }
+    if (m.type === 'nudge') {
+      const d = m.data || {};
+      if (d.to === id && NUDGES[d.i]) onPeer('nudge', name, { text: NUDGES[d.i] });
+      return;
+    }
     if (m.type !== 'ping') onPeer(m.type, name, m.data || {});
   }
 
@@ -84,7 +101,9 @@ function createSocial({ getName, enabled, onPeer, onChat, version }) {
 
   return {
     start, stop,
-    send, sendChat,
+    send, sendChat, sendNudge,
+    nudges: NUDGES,
+    peerList: () => [...peers].map(([pid, p]) => ({ id: pid, name: p.name })),
     active: () => !!sock,
     peers: () => [...peers.values()].map((p) => p.name),
     restart() { stop(true); setTimeout(start, 300); },

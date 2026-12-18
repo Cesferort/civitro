@@ -28,11 +28,13 @@ citySel.add(new Option('Otro (coordenadas)', ''));
 
 function render(c) {
   $('size').value = c.size; $('sizeVal').textContent = Math.round(c.size * 100) + ' %';
-  for (const k of ['onTop', 'rainbow', 'walk', 'climb', 'hideFullscreen', 'watchApps', 'sound', 'seasonal', 'hotkey', 'social', 'chat', 'gitWatch', 'updates', 'ghWatch']) $(k).checked = !!c[k];
+  for (const k of ['onTop', 'rainbow', 'walk', 'climb', 'hideFullscreen', 'watchApps', 'sound', 'seasonal', 'hotkey', 'social', 'chat', 'gitWatch', 'updates', 'ghWatch', 'petNeeds', 'sysWatch', 'clipWatch']) $(k).checked = !!c[k];
   $('chatRow').classList.toggle('dis', !c.social);
   if (document.activeElement !== $('birthday')) $('birthday').value = c.birthday ? `${new Date().getFullYear()}-${c.birthday}` : '';
   if (document.activeElement !== $('leaveFriday')) $('leaveFriday').value = c.leaveFriday || '15:00';
   if (document.activeElement !== $('breakMins')) $('breakMins').value = c.breakMins;
+  if (document.activeElement !== $('pomoWork')) $('pomoWork').value = c.pomoWork;
+  if (document.activeElement !== $('pomoBreak')) $('pomoBreak').value = c.pomoBreak;
   const gh = c.github || {};
   $('ghText').textContent = gh.user ? `Conectado como ${gh.user}.` + (gh.latest ? ` Hay una versión nueva: ${gh.latest.version}.` : '')
     : gh.error === 'sin token' ? 'Sin token. Si tienes la CLI de GitHub (gh) con sesión iniciada, se usa la suya. Si no, crea uno con permiso de lectura de repositorios y acciones.'
@@ -73,7 +75,7 @@ window.ajustes.onConfig(render);
 
 $('size').addEventListener('input', (e) => { $('sizeVal').textContent = Math.round(e.target.value * 100) + ' %'; });
 $('size').addEventListener('change', (e) => set({ size: Number(e.target.value) }));
-for (const k of ['onTop', 'rainbow', 'walk', 'climb', 'hideFullscreen', 'watchApps', 'sound', 'autostart', 'seasonal', 'hotkey', 'social', 'chat', 'gitWatch', 'updates', 'ghWatch']) {
+for (const k of ['onTop', 'rainbow', 'walk', 'climb', 'hideFullscreen', 'watchApps', 'sound', 'autostart', 'seasonal', 'hotkey', 'social', 'chat', 'gitWatch', 'updates', 'ghWatch', 'petNeeds', 'sysWatch', 'clipWatch']) {
   $(k).addEventListener('change', (e) => set({ [k]: e.target.checked }));
 }
 $('chatter').addEventListener('change', (e) => { set({ chatter: Number(e.target.value) }); window.ajustes.test('talk'); });
@@ -82,6 +84,8 @@ $('testSound').addEventListener('click', () => window.ajustes.test('sound'));
 $('birthday').addEventListener('change', (e) => set({ birthday: e.target.value ? e.target.value.slice(5) : '' }));
 $('leaveFriday').addEventListener('change', (e) => set({ leaveFriday: e.target.value || '15:00' }));
 $('breakMins').addEventListener('change', (e) => set({ breakMins: Math.max(0, Math.min(240, Number(e.target.value) || 0)) }));
+$('pomoWork').addEventListener('change', (e) => set({ pomoWork: Math.max(5, Math.min(120, Math.round(Number(e.target.value)) || 25)) }));
+$('pomoBreak').addEventListener('change', (e) => set({ pomoBreak: Math.max(1, Math.min(60, Math.round(Number(e.target.value)) || 5)) }));
 // Un token vacío borra el guardado
 $('ghSave').addEventListener('click', async () => {
   const ok = await window.ajustes.token($('ghToken').value);

@@ -27,7 +27,7 @@ También se puede generar en GitHub sin tener nada instalado: pestaña **Actions
 
 La versión se cambia solo en `package.json`.
 
-`npm test` pasa las pruebas (reloj astronómico, fechas de los disfraces, arte completo y bien formado). GitHub las pasa en cada push y en cada PR, y también antes de generar el instalador.
+`npm test` pasa las pruebas (reloj astronómico, fechas de los disfraces, arte completo y bien formado, logros, portapapeles y necesidades de la mascota). GitHub las pasa en cada push y en cada PR, y también antes de generar el instalador.
 
 Para que Windows no avise al instalarlo hay que firmar el instalador. Basta con añadir al repo dos secretos de Actions: `CSC_LINK`, con el certificado `.pfx` de la empresa en base64, y `CSC_KEY_PASSWORD`, con su contraseña. Sin ellos se genera sin firmar, como hasta ahora.
 
@@ -46,6 +46,14 @@ Para que Windows no avise al instalarlo hay que firmar el instalador. Basta con 
 - Git: vigila los repositorios de `%USERPROFILE%\source\repos` (o la carpeta que elijas) y comenta los commits, merges, rebases, push y force push. Los mensajes tipo «fix» o «wip» tienen trato especial.
 - Red local: los Civitro de la misma red se ven entre sí (UDP 41821, difusión). Se saludan al llegar y se chivan de los force push y de los push en viernes por la tarde. La primera vez Windows pregunta por el cortafuegos; basta con permitir redes privadas.
 - Mensajes de la oficina: **Ctrl+Alt+M** (o el menú) abre una caja para escribir. Todos los Civitro de la red lo dicen en su bocadillo como «Alguien dice: …», sin el nombre de quien lo manda. Si estás en una reunión, en silencio o con Civitro escondido, lo dice después. Los últimos se ven en el menú. Va sin cifrar por la red local, igual que el resto de avisos.
+- Saludos a un compañero: en el menú **En la red**, cada Civitro tiene un submenú para mandarle un «👋 ¡Hola!», «☕ ¿Un café?», «🍽️ ¿Comemos?» y alguno más. Le llega con tu nombre y solo a él.
+- Pomodoro: en el menú se empieza uno (25 minutos de foco y 5 de descanso, se cambia en Ajustes). Durante el foco no habla por su cuenta y deja los mensajes de la oficina para después.
+- Recordatorios: **Recordarme algo…** abre la cajita con un desplegable de tiempo. Se pueden cancelar desde el menú. Se pierden si se cierra Civitro.
+- Mascota: tiene comida, energía y humor. Se le da de comer (pilas, café o galleta) desde el menú, y en **Cómo está** se ven las barras. Si pasa hambre, está agotado o nadie le hace caso, lo dice. Duerme para recuperar energía.
+- Minijuego: **Jugar a la pelota**. Civitro la lanza y hay que darle con clics para que no toque el suelo. Guarda el récord.
+- Logros: siete logros (clics, mensajes, pomodoros, pelota, comidas, push y días de uso). Cada uno desbloquea un disfraz que se puede llevar cualquier día desde **Logros**.
+- Equipo: avisa si la CPU pasa un minuto por encima del 90 %, si la memoria está casi llena o si la batería del portátil baja del 15 %. Como mucho, un aviso cada media hora.
+- Portapapeles: comenta si copias un error (excepciones, trazas, SQLSTATE…) o un texto todo en mayúsculas. Lo copiado no se guarda ni sale del equipo.
 - Pelota: cuando alguien hace push, a los demás Civitro de la red les llega una pelota que les rebota en la cabeza.
 - Disfraces: gorro en Navidad, sombrero de bruja en Halloween, antifaz en Carnaval, gafas de sol en agosto, gorro de fiesta en tu cumpleaños, casco el día de despliegue (se marca en el menú) y sombrero de paja los viernes desde la hora de salida.
 - Gestos sueltos: estornudos, tropiezos al pasear y mirar el reloj a las 13:59 y a las 17:59.
@@ -55,7 +63,7 @@ Para que Windows no avise al instalarlo hay que firmar el instalador. Basta con 
 
 ## Ajustes
 
-Clic derecho → **Ajustes…**. Tamaño, siempre encima, disfraces, paseos, subirse a ventanas, atajo de teclado, qué hacer en reuniones, red local y nombre, mensajes de la oficina, git y carpeta de repositorios, cumpleaños, salida de los viernes, pausas, avisos y token de GitHub, cuánto habla, sonido, horario de silencio, municipio y ajuste en minutos del reloj astronómico, inicio con Windows.
+Clic derecho → **Ajustes…**. Tamaño, siempre encima, disfraces, paseos, subirse a ventanas, atajo de teclado, qué hacer en reuniones, red local y nombre, mensajes de la oficina, mascota y pomodoro, avisos del equipo y del portapapeles, git y carpeta de repositorios, cumpleaños, salida de los viernes, pausas, avisos y token de GitHub, cuánto habla, sonido, horario de silencio, municipio y ajuste en minutos del reloj astronómico, inicio con Windows.
 
 La configuración se guarda en `%APPDATA%\Civitro\config.json`.
 
@@ -82,6 +90,11 @@ src/main/       proceso principal
   gitwatch.js   registros de git
   github.js     versión nueva, builds y PR
   social.js     otros Civitro de la red
+  pomodoro.js   pomodoro y recordatorios
+  pet.js        comida, energía y humor
+  achievements.js logros y disfraces que desbloquean
+  system.js     CPU y memoria
+  clipwatch.js  errores y mayúsculas en el portapapeles
   assets.js     arte por piezas, sonidos y frases propias
   parts.js      lista de piezas del arte
   sun.js        orto y ocaso

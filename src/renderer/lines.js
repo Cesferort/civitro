@@ -418,6 +418,46 @@ const LINES = {
     '¡Hora de salir! Cierra el portátil antes de que alguien diga «una cosita».',
     'Viernes, fin. Lo que quede, es un problema del lunes.',
   ],
+
+  // Pomodoro y recordatorios
+  pomoStart: ['{mins} minutos de concentración. Yo vigilo la puerta.', 'Modo foco activado. No hablo ni aunque me pinchen. Bueno, si me pinchas, sí.'],
+  pomoBreak: ['¡Tiempo! {mins} minutos de descanso. Levántate, que la silla no se va a ir.', 'Pomodoro terminado. Agua, estirar y mirar lejos de la pantalla.'],
+  pomoBack: ['Se acabó el descanso. Otra vuelta.', 'Venga, que el código no se escribe solo. Todavía.'],
+  pomoStop: ['Pomodoro cancelado. Lo apunto como «ajuste de alcance».'],
+  reminder: ['Recordatorio: {text}', 'Oye, que me dijiste que te recordara esto: {text}'],
+  reminderSet: ['Hecho. Te lo recuerdo en {mins} minutos.', 'Apuntado. En {mins} minutos te doy la lata.'],
+
+  // Estado del equipo
+  sys_cpu: ['El procesador está al {n} %. ¿Estás compilando o minando algo?', 'Me sale humo de la antena. CPU al {n} %.'],
+  sys_ram: ['Memoria al {n} %. Cierra alguna pestaña, que Chrome no es un sistema de archivos.', 'Me falta RAM para pensar. Y eso que pienso poco.'],
+  sys_battery: ['Batería al {n} %. Enchúfame o me duermo para siempre. Bueno, para un rato.', 'Me quedo sin pilas: {n} %. ¿Hay un cargador por ahí?'],
+  sys_charging: ['Ah, corriente. Qué gusto.', 'Enchufado. Como una farola nueva.'],
+
+  // Necesidades
+  pet_hungry: ['Tengo hambre. ¿Un poco de batería? ¿Un byte?', 'Mi barra de comida está en rojo. Clic derecho, «Darle de comer».'],
+  pet_tired: ['Estoy agotado. Déjame dormir un rato, que no muevas el ratón.', 'Energía baja. Necesito una siesta urgente.'],
+  pet_sad: ['Nadie me hace caso hoy...', 'Me siento como un ticket en el backlog.'],
+  pet_fed_battery: ['¡Ñam! Pilas alcalinas, mis favoritas.', 'Carga completa. Bueno, casi.'],
+  pet_fed_coffee: ['¡Café! Ahora programo yo solo.', 'Cafeína en vena. Que alguien me pare.'],
+  pet_fed_cookie: ['Una galleta. Sin cookies de terceros, espero.', '¡Galleta! Acepto todas las cookies.'],
+  pet_full: ['No puedo más, de verdad. Guárdalo para luego.', 'Estoy lleno. Como la cola de tickets.'],
+
+  // Minijuego
+  game_start: ['¡Pelota! Que no toque el suelo. Clic para darle.', 'A jugar. Si se cae, pierdes. Si la tiras lejos, también.'],
+  game_over: ['¡Fuera! {n} toques. {best}', 'Se cayó. {n} toques. {best}'],
+  game_record: ['¡Récord nuevo: {n}!', '¡{n}! Esto va al currículum.'],
+
+  // Logros
+  achievement: ['¡Logro desbloqueado: {name}! Ya puedes ponerme {costume}.', '¡Logro: {name}! Premio: {costume}. Elígelo en el menú.'],
+  costumeOn: ['¿Qué tal me queda?', 'Me lo pongo. Soy un icono de la moda.'],
+
+  // Compañeros
+  peer_nudge: ['{name} te manda: {text}', 'Mensaje de {name}: {text}'],
+  nudgeSent: ['Enviado a {name}.', 'Se lo digo a {name}.'],
+
+  // Portapapeles
+  clip_error: ['¿Eso que has copiado es un error? Pégalo en Stack Overflow, no en producción.', 'Huele a excepción. ¿Probaste a leer el mensaje? Yo tampoco.', 'Copiando un error. El primer paso para arreglarlo. O para ignorarlo.'],
+  clip_shout: ['¿POR QUÉ COPIAS TODO EN MAYÚSCULAS? Me asustas.', 'Eso va en mayúsculas. ¿Es un correo al cliente enfadado?'],
 };
 
 const APP_NAMES = {

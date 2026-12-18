@@ -34,6 +34,15 @@ const DEFAULTS = {
   updates: true,
   ghWatch: true,
   ghTokenEnc: '',          // token de GitHub cifrado con DPAPI
+  pomoWork: 25,            // minutos del pomodoro
+  pomoBreak: 5,            // minutos de descanso
+  sysWatch: true,          // avisar con CPU, memoria o batería altas o bajas
+  clipWatch: true,         // comentar errores y mayúsculas copiados
+  petNeeds: true,          // comida, energía y humor
+  pet: null,               // {food, energy, mood}
+  stats: {},               // contadores para los logros
+  achievements: {},        // id del logro -> día en que se consiguió
+  costume: '',             // disfraz elegido; vacío = el que toque por fecha
 };
 
 const file = () => path.join(app.getPath('userData'), 'config.json');
