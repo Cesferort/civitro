@@ -28,7 +28,8 @@ citySel.add(new Option('Otro (coordenadas)', ''));
 
 function render(c) {
   $('size').value = c.size; $('sizeVal').textContent = Math.round(c.size * 100) + ' %';
-  for (const k of ['onTop', 'rainbow', 'walk', 'climb', 'hideFullscreen', 'watchApps', 'sound', 'seasonal', 'hotkey', 'social', 'gitWatch', 'updates', 'ghWatch']) $(k).checked = !!c[k];
+  for (const k of ['onTop', 'rainbow', 'walk', 'climb', 'hideFullscreen', 'watchApps', 'sound', 'seasonal', 'hotkey', 'social', 'chat', 'gitWatch', 'updates', 'ghWatch']) $(k).checked = !!c[k];
+  $('chatRow').classList.toggle('dis', !c.social);
   if (document.activeElement !== $('birthday')) $('birthday').value = c.birthday ? `${new Date().getFullYear()}-${c.birthday}` : '';
   if (document.activeElement !== $('leaveFriday')) $('leaveFriday').value = c.leaveFriday || '15:00';
   if (document.activeElement !== $('breakMins')) $('breakMins').value = c.breakMins;
@@ -72,7 +73,7 @@ window.ajustes.onConfig(render);
 
 $('size').addEventListener('input', (e) => { $('sizeVal').textContent = Math.round(e.target.value * 100) + ' %'; });
 $('size').addEventListener('change', (e) => set({ size: Number(e.target.value) }));
-for (const k of ['onTop', 'rainbow', 'walk', 'climb', 'hideFullscreen', 'watchApps', 'sound', 'autostart', 'seasonal', 'hotkey', 'social', 'gitWatch', 'updates', 'ghWatch']) {
+for (const k of ['onTop', 'rainbow', 'walk', 'climb', 'hideFullscreen', 'watchApps', 'sound', 'autostart', 'seasonal', 'hotkey', 'social', 'chat', 'gitWatch', 'updates', 'ghWatch']) {
   $(k).addEventListener('change', (e) => set({ [k]: e.target.checked }));
 }
 $('chatter').addEventListener('change', (e) => { set({ chatter: Number(e.target.value) }); window.ajustes.test('talk'); });

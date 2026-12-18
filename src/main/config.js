@@ -23,6 +23,7 @@ const DEFAULTS = {
   meeting: 'quiet',        // con micro o cámara en uso: 'quiet', 'hide' u 'off'
   social: true,
   nickname: '',
+  chat: true,              // mensajes de la oficina, sin nombre
   gitWatch: true,
   gitRoots: [],            // vacío = %USERPROFILE%\source\repos
   seasonal: true,

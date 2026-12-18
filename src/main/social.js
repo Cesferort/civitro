@@ -5,11 +5,34 @@ const crypto = require('crypto');
 const PORT = 41821;
 const PEER_TIMEOUT = 3 * 60000;
 
-function createSocial({ getName, enabled, onPeer, version }) {
+const CHAT_MAX = 140;   // lo que cabe en el bocadillo
+const CHAT_GAP = 3000;
+
+function createSocial({ getName, enabled, onPeer, onChat, version }) {
   const id = crypto.randomBytes(6).toString('hex');
   const peers = new Map();
   let sock = null, ping = null, sweep = null;
   const lastSent = {};
+  const seenChat = new Set();
+  let lastChat = 0;
+
+  // Mensajes de la oficina: sin nombre ni id del equipo, solo un id del mensaje para no repetirlo
+  function sendChat(text) {
+    text = String(text || '').replace(/\s+/g, ' ').trim().slice(0, CHAT_MAX);
+    if (!sock || !text || Date.now() - lastChat < CHAT_GAP) return false;
+    lastChat = Date.now();
+    const mid = crypto.randomBytes(8).toString('hex');
+    seenChat.add(mid);
+    sock.send(Buffer.from(JSON.stringify({ app: 'civitro', v: 1, type: 'chat', mid, text })), PORT, '255.255.255.255', () => {});
+    return text;
+  }
+  function onChatMessage(m) {
+    if (typeof m.mid !== 'string' || typeof m.text !== 'string' || seenChat.has(m.mid)) return;
+    seenChat.add(m.mid);
+    if (seenChat.size > 500) seenChat.delete(seenChat.values().next().value);
+    const text = m.text.replace(/\s+/g, ' ').trim().slice(0, CHAT_MAX);
+    if (text) onChat(text);
+  }
 
   function send(type, data = {}) {
     if (!sock) return;
@@ -23,6 +46,7 @@ function createSocial({ getName, enabled, onPeer, version }) {
   function onMessage(buf) {
     let m;
     try { m = JSON.parse(buf.toString('utf8')); } catch { return; }
+    if (m && m.app === 'civitro' && m.type === 'chat') { onChatMessage(m); return; }
     if (!m || m.app !== 'civitro' || m.id === id || typeof m.name !== 'string') return;
     const name = m.name.slice(0, 40);
     const known = peers.has(m.id);
@@ -60,7 +84,8 @@ function createSocial({ getName, enabled, onPeer, version }) {
 
   return {
     start, stop,
-    send,
+    send, sendChat,
+    active: () => !!sock,
     peers: () => [...peers.values()].map((p) => p.name),
     restart() { stop(true); setTimeout(start, 300); },
   };

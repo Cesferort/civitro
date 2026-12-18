@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
+<title>Mensaje a la oficina</title>
+<style>
+  :root { --bg: #0f2a31; --card: #163842; --line: #24505b; --text: #eae6d6; --dim: #9db7b0; --green: #2f9e44; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { background: var(--card); color: var(--text); font: 14px/1.4 "Segoe UI", system-ui, sans-serif; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; -webkit-app-region: drag; }
+  textarea { -webkit-app-region: no-drag; flex: 1; resize: none; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; font: inherit; outline: none; }
+  textarea:focus { border-color: var(--green); }
+  .bar { display: flex; align-items: center; gap: 8px; color: var(--dim); font-size: 12px; }
+  .bar span { flex: 1; }
+  button { -webkit-app-region: no-drag; background: var(--line); color: var(--text); border: 0; border-radius: 6px; padding: 4px 10px; font: inherit; cursor: pointer; }
+  button.send { background: var(--green); }
+</style>
+</head>
+<body>
+<textarea id="text" maxlength="140" placeholder="Lo dirán todos los Civitro de la oficina, sin tu nombre."></textarea>
+<div class="bar"><span id="count">0 / 140 · Intro envía, Esc cierra</span><button id="cancel">Cancelar</button><button id="send" class="send">Enviar</button></div>
+<script src="chat.js"></script>
+</body>
+</html>

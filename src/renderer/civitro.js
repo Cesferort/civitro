@@ -199,6 +199,13 @@ api.onEvent((e) => {
     case 'second': Chatter.say('second', {}, { solicited: true }); break;
     case 'muted': Chatter.say('muted', {}, { solicited: true }); break;
     case 'poke-talk': wake(true); Chatter.idle(true); break;
+    case 'chat':
+      // mensaje de la oficina: sin nombre, entre comillas para que se note que no es suyo
+      wake(true);
+      if (e.error) { Bubble.show(e.text); break; }
+      if (!e.own) { Sound.ping(); startGesture('wave'); }
+      Bubble.show(e.own ? `Mandado: «${e.text}»` : `Alguien dice: «${e.text}»`);
+      break;
     case 'test':
       if (e.what === 'talk') Chatter.say('test', {}, { solicited: true });
       else { Sound.set(true, cfg.volume); Sound.boing(); boing = 1; applyQuiet(); }

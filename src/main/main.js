@@ -16,7 +16,8 @@ const { createGitHub } = require('./github');
 
 const ROOT = path.join(__dirname, '..', '..');
 const HOTKEY = 'Control+Alt+C';
-let win = null, settingsWin = null, tray = null;
+const CHAT_HOTKEY = 'Control+Alt+M';
+let win = null, settingsWin = null, chatWin = null, tray = null;
 let mover = null, watcher = null, meeting = null, social = null, git = null, github = null;
 let ignoring = true;
 let hiddenByFullscreen = false, hiddenByUser = false, hiddenByMeeting = false, isHidden = false;
@@ -36,7 +37,7 @@ function layout() {
   return { size, R, W, CY, H: CY + Math.round(118 * R) + 8, bodyH: 570 * R, halfW: 80 * size };
 }
 
-const ownHwnds = () => [win, settingsWin]
+const ownHwnds = () => [win, settingsWin, chatWin]
   .filter((w) => w && !w.isDestroyed())
   .map((w) => Number(w.getNativeWindowHandle().readBigUInt64LE(0)));
 
@@ -149,6 +150,8 @@ function toggleHidden() {
 function applyHotkey() {
   globalShortcut.unregister(HOTKEY);
   if (cfg.load().hotkey && !globalShortcut.register(HOTKEY, toggleHidden)) console.warn('No se pudo registrar', HOTKEY);
+  globalShortcut.unregister(CHAT_HOTKEY);
+  if (chatOn() && !globalShortcut.register(CHAT_HOTKEY, openChat)) console.warn('No se pudo registrar', CHAT_HOTKEY);
 }
 
 // ---------- reuniones ----------
@@ -206,6 +209,54 @@ function onGit(kind, data) {
   else if (kind === 'push' && friday) social.send('fridaypush', { repo: data.repo });
   else if (kind === 'push') social.send('ball', { repo: data.repo });
 }
+// ---------- mensajes de la oficina ----------
+// Llegan sin nombre. Si Civitro no puede hablar (escondido, reunión, silencio) se guardan y los dice después.
+const chatOn = () => cfg.load().social && cfg.load().chat;
+const chatLog = [];
+const chatPending = [];
+let lastChatShown = 0;
+function canSayChat() {
+  const inMeeting = meeting && meeting.active && cfg.load().meeting !== 'off';
+  return !isHidden && !inMeeting && !inQuietHours();
+}
+function logChat(text, own) {
+  chatLog.unshift({ text, own, at: new Date() });
+  if (chatLog.length > 15) chatLog.pop();
+}
+function onChat(text) {
+  if (!chatOn()) return;
+  logChat(text, false);
+  chatPending.push(text);
+  flushChat();
+}
+function flushChat() {
+  if (!chatPending.length || !canSayChat() || Date.now() - lastChatShown < 8000) return;
+  lastChatShown = Date.now();
+  emit('chat', { text: chatPending.shift() });
+}
+function sendChat(text) {
+  if (!chatOn() || !social.active()) { emit('chat', { text: 'No estoy conectado a la red, no lo puedo mandar.', own: true, error: true }); return; }
+  const sent = social.sendChat(text);
+  if (!sent) { emit('chat', { text: 'Espera un momento antes de mandar otro.', own: true, error: true }); return; }
+  logChat(sent, true);
+  emit('chat', { text: sent, own: true });
+}
+function openChat() {
+  if (!chatOn()) return;
+  if (chatWin && !chatWin.isDestroyed()) { chatWin.show(); chatWin.focus(); chatWin.webContents.send('chat:focus'); return; }
+  const wa = screen.getPrimaryDisplay().workArea;
+  chatWin = new BrowserWindow({
+    width: 380, height: 140, x: Math.round(wa.x + (wa.width - 380) / 2), y: Math.round(wa.y + wa.height - 220),
+    frame: false, resizable: false, minimizable: false, maximizable: false, skipTaskbar: true, alwaysOnTop: true,
+    transparent: true, backgroundColor: '#00000000', title: 'Mensaje a la oficina', icon: path.join(ROOT, 'icon.png'),
+    webPreferences: { preload: path.join(__dirname, '..', 'chat', 'preload.js') },
+  });
+  chatWin.loadFile(path.join(__dirname, '..', 'chat', 'chat.html'));
+  chatWin.on('closed', () => { chatWin = null; });
+}
+const fmtHour = (d) => d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+const shorten = (t, n = 60) => (t.length > n ? t.slice(0, n - 1) + '…' : t);
+
 function onMoverEvent(type, data) {
   emit(type, data);
   if (type === 'thrown') social.send('thrown');
@@ -256,7 +307,8 @@ function applyConfig(patch) {
   if ('autostart' in patch) setAutostart(patch.autostart);
   if (changed('size')) mover.relayout();
   if ('hideFullscreen' in patch) checkFullscreen();
-  if (changed('hotkey')) applyHotkey();
+  if (changed('hotkey') || changed('chat') || changed('social')) applyHotkey();
+  if ((changed('chat') || changed('social')) && !chatOn()) { chatPending.length = 0; if (chatWin && !chatWin.isDestroyed()) chatWin.close(); }
   if (changed('meeting')) onMeeting(meeting.active, true);
   if (changed('social')) { if (patch.social) social.start(); else social.stop(true); }
   else if (changed('nickname')) social.restart();
@@ -293,6 +345,12 @@ function buildMenu() {
   return Menu.buildFromTemplate([
     ...(latest ? [{ label: `Descargar Civitro ${latest.version}`, click: () => shell.openExternal(latest.url) }, { type: 'separator' }] : []),
     { label: 'Di algo', click: () => emit('poke-talk') },
+    { label: 'Mensaje a la oficina… (Ctrl+Alt+M)', enabled: chatOn(), click: openChat },
+    {
+      label: chatLog.length ? `Mensajes de la oficina (${chatLog.length})` : 'Mensajes de la oficina: ninguno',
+      enabled: chatLog.length > 0,
+      submenu: chatLog.length ? chatLog.map((m) => ({ label: `${fmtHour(m.at)}  ${m.own ? '(tú) ' : ''}${shorten(m.text)}`, enabled: false })) : undefined,
+    },
     {
       label: 'Gestos', submenu: [
         { label: 'Saludar', click: () => send('gesture', 'wave') },
@@ -342,6 +400,8 @@ ipcMain.on('settings:set', (_e, patch) => applyConfig(patch));
 ipcMain.on('settings:test', (_e, what) => emit('test', { what }));
 ipcMain.on('settings:phrases', () => assets.openPhrases());
 ipcMain.handle('settings:token', (_e, t) => setToken(t));
+ipcMain.on('chat:send', (_e, t) => { sendChat(t); if (chatWin && !chatWin.isDestroyed()) chatWin.close(); });
+ipcMain.on('chat:close', () => { if (chatWin && !chatWin.isDestroyed()) chatWin.close(); });
 ipcMain.handle('settings:pick-folder', async () => {
   const r = await dialog.showOpenDialog(settingsWin, { properties: ['openDirectory'], title: 'Carpeta con repositorios' });
   return r.canceled ? null : r.filePaths[0];
@@ -363,7 +423,7 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(() => {
     app.setAppUserModelId('es.dinalan.civitro');
     art = assets.loadArt();
-    social = createSocial({ getName: nickname, enabled: () => cfg.load().social, onPeer, version: app.getVersion() });
+    social = createSocial({ getName: nickname, enabled: () => cfg.load().social, onPeer, onChat, version: app.getVersion() });
     createWindow();
 
     // El .ico trae versiones dibujadas a 16, 24 y 32 px; Windows elige la que toca según el escalado
@@ -405,6 +465,7 @@ if (!app.requestSingleInstanceLock()) {
       if (idle > 600) wasIdle = Math.max(wasIdle, idle);
       else if (wasIdle && idle < 5) { if (!lockedAt) emit('back', { mins: Math.round(wasIdle / 60) }); wasIdle = 0; }
       checkBreak(idle);
+      flushChat();
     }, 3000);
   });
 }
