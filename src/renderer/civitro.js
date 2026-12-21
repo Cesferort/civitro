@@ -74,6 +74,7 @@ const isQuiet = () => {
 function applyQuiet() {
   const q = isQuiet();
   Sound.set(cfg.sound && !q, cfg.volume);
+  Voice.configure({ on: cfg.voice && cfg.sound && !q, volume: cfg.volume, voiceName: cfg.voiceName });
   Chatter.configure(cfg, q);
 }
 setInterval(applyQuiet, 30000);
@@ -247,6 +248,12 @@ api.onEvent((e) => {
       break;
     case 'test':
       if (e.what === 'talk') Chatter.say('test', {}, { solicited: true });
+      else if (e.what === 'voice') {
+        // suena aunque la voz esté apagada, para poder elegirla antes de activarla
+        const t = 'Hola, soy Civitro. Probando, probando. ¿Se me oye?';
+        Bubble.show(t);
+        Voice.speak(t, { force: true });
+      }
       else { Sound.set(true, cfg.volume); Sound.boing(); boing = 1; applyQuiet(); }
       break;
   }
@@ -1162,18 +1169,18 @@ function startGame() {
   if (hidden || game) return;
   wake(true);
   const s = L.size;
-  game = { x: L.W / 2, y: L.CY - 300 * L.R, vx: (Math.random() - 0.5) * 80 * s, vy: -420 * s, r: 20 * s, n: 0, last: performance.now(), spin: 0 };
+  game = { x: L.W / 2, y: L.CY - 300 * L.R, vx: (Math.random() - 0.5) * 80 * s, vy: -380 * s, r: 34 * s, n: 0, last: performance.now(), spin: 0 };
   Sound.jump();
   Chatter.say('game_start', {}, { solicited: true });
 }
 api.onGame((what) => { if (what === 'start') startGame(); });
 function overGameBall(x, y) {
-  return !!game && Math.hypot(x - game.x, y - game.y) < game.r * 1.8;
+  return !!game && Math.hypot(x - game.x, y - game.y) < game.r * 2;
 }
 function kickGameBall(x) {
   const s = L.size;
   game.n += 1;
-  game.vy = -(430 + Math.min(game.n, 20) * 8) * s;
+  game.vy = -(380 + Math.min(game.n, 20) * 6) * s;
   game.vx = clamp((game.x - x) * 6 + (Math.random() - 0.5) * 120 * s, -260 * s, 260 * s);
   Sound.boing(); boing = 0.6;
 }
@@ -1181,7 +1188,7 @@ function stepGame(now, ax, ay) {
   if (!game) return;
   const dt = Math.min(0.05, (now - game.last) / 1000), s = L.size;
   game.last = now;
-  game.vy += 900 * s * dt;
+  game.vy += 650 * s * dt;     // gravedad suave: da tiempo a apuntar
   game.x += game.vx * dt; game.y += game.vy * dt;
   game.spin += game.vx * dt * 0.05;
   if (game.y < game.r) { game.y = game.r; game.vy = Math.abs(game.vy) * 0.5; }

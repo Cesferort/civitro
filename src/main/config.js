@@ -9,6 +9,8 @@ const DEFAULTS = {
   rainbow: false,
   sound: true,
   volume: 0.5,
+  voice: false,            // leer en voz alta lo que dice
+  voiceName: '',           // voz de Windows; vacío = la primera en español
   chatter: 2,              // 0 nunca, 1 poco, 2 normal, 3 pesado
   quiet: { on: false, from: '22:00', to: '08:00' },
   walk: true,

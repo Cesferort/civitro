@@ -54,6 +54,7 @@ Para que Windows no avise al instalarlo hay que firmar el instalador. Basta con 
 - Logros: siete logros (clics, mensajes, pomodoros, pelota, comidas, push y días de uso). Cada uno desbloquea un disfraz que se puede llevar cualquier día desde **Logros**.
 - Equipo: avisa si la CPU pasa un minuto por encima del 90 %, si la memoria está casi llena o si la batería del portátil baja del 15 %. Como mucho, un aviso cada media hora.
 - Portapapeles: comenta si copias un error (excepciones, trazas, SQLSTATE…) o un texto todo en mayúsculas. Lo copiado no se guarda ni sale del equipo.
+- Voz: si se activa en Ajustes (viene apagada), lee en voz alta lo que dice el bocadillo con las voces de Windows (Helena, Laura, Pablo…), sin internet. Se calla en reuniones, en horario de silencio, durante el pomodoro y con el sonido apagado. Si un equipo no tiene voces en español, se añaden en Configuración → Hora e idioma → Voz.
 - Pelota: cuando alguien hace push, a los demás Civitro de la red les llega una pelota que les rebota en la cabeza.
 - Disfraces: gorro en Navidad, sombrero de bruja en Halloween, antifaz en Carnaval, gafas de sol en agosto, gorro de fiesta en tu cumpleaños, casco el día de despliegue (se marca en el menú) y sombrero de paja los viernes desde la hora de salida.
 - Gestos sueltos: estornudos, tropiezos al pasear y mirar el reloj a las 13:59 y a las 17:59.
@@ -63,7 +64,7 @@ Para que Windows no avise al instalarlo hay que firmar el instalador. Basta con 
 
 ## Ajustes
 
-Clic derecho → **Ajustes…**. Tamaño, siempre encima, disfraces, paseos, subirse a ventanas, atajo de teclado, qué hacer en reuniones, red local y nombre, mensajes de la oficina, mascota y pomodoro, avisos del equipo y del portapapeles, git y carpeta de repositorios, cumpleaños, salida de los viernes, pausas, avisos y token de GitHub, cuánto habla, sonido, horario de silencio, municipio y ajuste en minutos del reloj astronómico, inicio con Windows.
+Clic derecho → **Ajustes…**. Tamaño, siempre encima, disfraces, paseos, subirse a ventanas, atajo de teclado, qué hacer en reuniones, red local y nombre, mensajes de la oficina, mascota y pomodoro, avisos del equipo y del portapapeles, git y carpeta de repositorios, cumpleaños, salida de los viernes, pausas, avisos y token de GitHub, cuánto habla, sonido, voz, horario de silencio, municipio y ajuste en minutos del reloj astronómico, inicio con Windows.
 
 La configuración se guarda en `%APPDATA%\Civitro\config.json`.
 

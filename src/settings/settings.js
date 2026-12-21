@@ -26,9 +26,27 @@ let roots0 = null;
 for (const [name] of CITIES) citySel.add(new Option(name, name));
 citySel.add(new Option('Otro (coordenadas)', ''));
 
+// Voces de Windows: primero las de español. Llegan tarde, así que se rellenan también al avisar el sistema.
+let voiceName0 = '';
+function fillVoices() {
+  const sel = $('voiceName');
+  const list = (window.speechSynthesis ? speechSynthesis.getVoices() : [])
+    .slice().sort((a, b) => (/^es/i.test(b.lang) - /^es/i.test(a.lang)) || a.name.localeCompare(b.name));
+  if (sel.options.length !== list.length + 1) {   // no rehacer la lista en cada refresco: cerraría el desplegable
+    sel.innerHTML = '';
+    sel.add(new Option('La primera en español', ''));
+    for (const v of list) sel.add(new Option(`${v.name} (${v.lang})`, v.name));
+  }
+  if (document.activeElement !== sel) sel.value = list.some((v) => v.name === voiceName0) ? voiceName0 : '';
+  $('voiceText').textContent = list.some((v) => /^es/i.test(v.lang))
+    ? 'Usa las voces de Windows, sin internet. Se calla en reuniones, en silencio y durante el pomodoro.'
+    : 'No hay voces en español en este equipo. Se añaden en Configuración → Hora e idioma → Voz.';
+}
+if (window.speechSynthesis) speechSynthesis.addEventListener('voiceschanged', fillVoices);
+
 function render(c) {
   $('size').value = c.size; $('sizeVal').textContent = Math.round(c.size * 100) + ' %';
-  for (const k of ['onTop', 'rainbow', 'walk', 'climb', 'hideFullscreen', 'watchApps', 'sound', 'seasonal', 'hotkey', 'social', 'chat', 'gitWatch', 'updates', 'ghWatch', 'petNeeds', 'sysWatch', 'clipWatch']) $(k).checked = !!c[k];
+  for (const k of ['onTop', 'rainbow', 'walk', 'climb', 'hideFullscreen', 'watchApps', 'sound', 'seasonal', 'hotkey', 'social', 'chat', 'gitWatch', 'updates', 'ghWatch', 'petNeeds', 'sysWatch', 'clipWatch', 'voice']) $(k).checked = !!c[k];
   $('chatRow').classList.toggle('dis', !c.social);
   if (document.activeElement !== $('birthday')) $('birthday').value = c.birthday ? `${new Date().getFullYear()}-${c.birthday}` : '';
   if (document.activeElement !== $('leaveFriday')) $('leaveFriday').value = c.leaveFriday || '15:00';
@@ -56,6 +74,9 @@ function render(c) {
   }
   if ('autostart' in c) $('autostart').checked = c.autostart;
   $('chatter').value = String(c.chatter);
+  voiceName0 = c.voiceName || '';
+  fillVoices();
+  $('voiceRow').classList.toggle('dis', !c.voice);
   $('volume').value = c.volume;
   $('quietOn').checked = c.quiet.on; $('quietFrom').value = c.quiet.from; $('quietTo').value = c.quiet.to;
   $('quietTimes').classList.toggle('dis', !c.quiet.on);
@@ -75,12 +96,14 @@ window.ajustes.onConfig(render);
 
 $('size').addEventListener('input', (e) => { $('sizeVal').textContent = Math.round(e.target.value * 100) + ' %'; });
 $('size').addEventListener('change', (e) => set({ size: Number(e.target.value) }));
-for (const k of ['onTop', 'rainbow', 'walk', 'climb', 'hideFullscreen', 'watchApps', 'sound', 'autostart', 'seasonal', 'hotkey', 'social', 'chat', 'gitWatch', 'updates', 'ghWatch', 'petNeeds', 'sysWatch', 'clipWatch']) {
+for (const k of ['onTop', 'rainbow', 'walk', 'climb', 'hideFullscreen', 'watchApps', 'sound', 'autostart', 'seasonal', 'hotkey', 'social', 'chat', 'gitWatch', 'updates', 'ghWatch', 'petNeeds', 'sysWatch', 'clipWatch', 'voice']) {
   $(k).addEventListener('change', (e) => set({ [k]: e.target.checked }));
 }
 $('chatter').addEventListener('change', (e) => { set({ chatter: Number(e.target.value) }); window.ajustes.test('talk'); });
 $('volume').addEventListener('change', (e) => set({ volume: Number(e.target.value) }));
 $('testSound').addEventListener('click', () => window.ajustes.test('sound'));
+$('voiceName').addEventListener('change', (e) => { voiceName0 = e.target.value; set({ voiceName: e.target.value }); window.ajustes.test('voice'); });
+$('testVoice').addEventListener('click', () => window.ajustes.test('voice'));
 $('birthday').addEventListener('change', (e) => set({ birthday: e.target.value ? e.target.value.slice(5) : '' }));
 $('leaveFriday').addEventListener('change', (e) => set({ leaveFriday: e.target.value || '15:00' }));
 $('breakMins').addEventListener('change', (e) => set({ breakMins: Math.max(0, Math.min(240, Number(e.target.value) || 0)) }));

@@ -8,6 +8,7 @@ const Bubble = (() => {
     clearInterval(typing);
     text = t; shown = 0;
     span.textContent = '';
+    Voice.speak(t);
     el.classList.add('on');
     hideAt = Infinity;
     typing = setInterval(() => {
