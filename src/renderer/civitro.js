@@ -1088,7 +1088,6 @@ function frame(now) {
 
   if (Art.ready) drawArt(now, face, openL, openR);
   else drawProcedural(now, face, openL, openR);
-  drawStats(now);
   ctx.restore();
 
   // Zzz
@@ -1144,26 +1143,6 @@ function drawBall(now, ax, ay) {
   ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.lineWidth = 2.5 * Math.max(1, s * 1.5); ctx.strokeStyle = C.line; ctx.stroke();
   ctx.restore();
 }
-// ---------- barras de comida, energía y humor en la barriga ----------
-// Debajo del emblema, en unidades del dibujo. Si una baja del 25 %, parpadea.
-const STATS = [['food', '#f07f2a'], ['energy', '#f2c94c'], ['mood', '#e2557b']];
-function drawStats(now) {
-  if (cfg.petNeeds === false || rot || Math.abs(turn) > 0.5) return;   // ni en volteretas ni de perfil
-  const pet = { food: 70, energy: 80, mood: 60, ...(cfg.pet || {}) };
-  const x = 222 + turn * 10, w = 116, h = 9, gap = 4;
-  let y = 494;
-  ctx.save();
-  for (const [k, color] of STATS) {
-    const v = clamp(pet[k] / 100, 0, 1);
-    rr(x, y, w, h, h / 2); ctx.fillStyle = 'rgba(15,35,38,0.55)'; ctx.fill();
-    const low = v < 0.25 && Math.sin(now / 250) > 0;
-    if (v > 0.02) { rr(x, y, Math.max(h, w * v), h, h / 2); ctx.fillStyle = low ? '#ff3b3b' : color; ctx.fill(); }
-    ctx.lineWidth = 2.5; ctx.strokeStyle = C.line; rr(x, y, w, h, h / 2); ctx.stroke();
-    y += h + gap;
-  }
-  ctx.restore();
-}
-
 function paintBall(x, y, r, spin) {
   ctx.save();
   ctx.translate(x, y); ctx.rotate(spin);
