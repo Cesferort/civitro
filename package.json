@@ -10,6 +10,7 @@
   "scripts": {
     "start": "electron .",
     "dist": "node build/dist.js",
+    "piper": "node build/piper.js",
     "test": "node --test"
   },
   "dependencies": {
@@ -39,6 +40,17 @@
       "!node_modules/koffi/src/**",
       "!node_modules/koffi/doc/**",
       "!node_modules/koffi/build/koffi/!(win32_x64)/**"
+    ],
+    "extraResources": [
+      {
+        "from": "vendor/piper",
+        "to": "piper",
+        "filter": [
+          "**/*",
+          "!pkgconfig/**",
+          "!libtashkeel_model.ort"
+        ]
+      }
     ],
     "asarUnpack": [
       "node_modules/koffi/**/*.node"

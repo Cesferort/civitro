@@ -5,8 +5,8 @@ const cv = document.getElementById('c');
 const ctx = cv.getContext('2d');
 
 const api = window.civitro || {
-  onTick() {}, onEvent() {}, onGesture() {}, onConfig() {}, onHidden() {}, onDpr() {}, onAssets() {},
-  setIgnore() {}, dragStart() {}, dragEnd() {}, menu() {}, state() {},
+  onTick() {}, onEvent() {}, onGesture() {}, onConfig() {}, onHidden() {}, onDpr() {}, onAssets() {}, onGame() {},
+  setIgnore() {}, dragStart() {}, dragEnd() {}, menu() {}, state() {}, pet() {},
 };
 
 const C = {
@@ -55,12 +55,14 @@ setInterval(() => { season = currentSeason(); }, 60000);
 
 // Disfraz del día (cumpleaños, despliegue, temporada o viernes por la tarde)
 function currentSeason(d = new Date()) {
+  if (cfg && cfg.costume) return cfg.costume;          // disfraz elegido en el menú (logros)
   if (cfg && cfg.seasonal === false) return null;
   return Calendar.costume(d, cfg || {});
 }
 
 const isQuiet = () => {
   if (cfg.inMeeting && cfg.meeting === 'quiet') return true;
+  if (cfg.pomodoro && cfg.pomodoro.phase === 'work') return true;    // pomodoro: no molesta
   if (Date.now() < (cfg.muteUntil || 0)) return true;
   const q = cfg.quiet || {};
   if (!q.on) return false;
@@ -72,6 +74,7 @@ const isQuiet = () => {
 function applyQuiet() {
   const q = isQuiet();
   Sound.set(cfg.sound && !q, cfg.volume);
+  Voice.configure({ on: cfg.voice && cfg.sound && !q, volume: cfg.volume, voiceName: cfg.voiceName, piper: cfg.piper });
   Chatter.configure(cfg, q);
 }
 setInterval(applyQuiet, 30000);
@@ -130,12 +133,17 @@ api.onEvent((e) => {
     case 'hello':
       setTimeout(() => {
         startGesture('wave');
-        if (season && LINES['season_' + season] && Math.random() < 0.5) Chatter.say('season_' + season, {}, { important: true });
+        if (season && !cfg.costume && LINES['season_' + season] && Math.random() < 0.5) Chatter.say('season_' + season, {}, { important: true });
         else Chatter.say('hello', {}, { important: true });
       }, 600);
       break;
     case 'peer':
       if (e.kind === 'ball') { throwBall(e.name); break; }
+      if (e.kind === 'nudge') {
+        wake(true); Sound.ping(); startGesture('wave');
+        Chatter.say('peer_nudge', { name: e.name, text: e.text }, { solicited: true });
+        break;
+      }
       if (LINES['peer_' + e.kind] && !asleep) {
         Sound.ping();
         Chatter.say('peer_' + e.kind, { name: e.name, repo: e.repo || '' }, { important: e.kind !== 'hello' && e.kind !== 'bye' });
@@ -199,8 +207,53 @@ api.onEvent((e) => {
     case 'second': Chatter.say('second', {}, { solicited: true }); break;
     case 'muted': Chatter.say('muted', {}, { solicited: true }); break;
     case 'poke-talk': wake(true); Chatter.idle(true); break;
+    case 'pomo':
+      wake(true);
+      if (e.phase === 'start') { startGesture('watch'); setTimeout(() => Chatter.say('pomoStart', { mins: e.mins }, { solicited: true }), 900); }
+      else if (e.phase === 'break') { Sound.ping(); startGesture('stretch'); setTimeout(() => Chatter.say('pomoBreak', { mins: e.mins }, { solicited: true }), 700); }
+      else if (e.phase === 'back') { Sound.ping(); startGesture('wave'); Chatter.say('pomoBack', {}, { solicited: true }); }
+      else Chatter.say('pomoStop', {}, { solicited: true });
+      break;
+    case 'reminder':
+      wake(true); Sound.ping(); startGesture('wave');
+      Chatter.say('reminder', { text: e.text }, { solicited: true });
+      break;
+    case 'reminderSet': Chatter.say('reminderSet', { mins: e.mins }, { solicited: true }); break;
+    case 'sys':
+      if (e.kind === 'cpu') { dizzyUntil = performance.now() + 1500; Sound.grumble(); }
+      Chatter.say('sys_' + e.kind, { n: e.n }, { important: true });
+      break;
+    case 'pet':
+      if (e.kind === 'hungry') { Sound.grumble(); boing = 0.8; Chatter.say('pet_hungry', {}, { important: true }); }
+      else if (e.kind === 'tired') { startGesture('yawn'); setTimeout(() => Chatter.say('pet_tired', {}, { important: true }), 1500); }
+      else if (e.kind === 'sad') Chatter.say('pet_sad', {}, { important: true });
+      else { wake(true); if (e.kind !== 'full') startGesture('dance'); Chatter.say('pet_' + e.kind, {}, { solicited: true }); }
+      break;
+    case 'achievement':
+      wake(true); Sound.ping(); startGesture('dance');
+      Chatter.say('achievement', { name: e.name, costume: e.costume }, { solicited: true });
+      break;
+    case 'costume': wake(true); startGesture('flip'); setTimeout(() => Chatter.say('costumeOn', {}, { solicited: true }), 1200); break;
+    case 'nudgeSent':
+      if (e.error) Bubble.show('Espera un momento, que no me da tiempo.');
+      else Chatter.say('nudgeSent', { name: e.name }, { solicited: true });
+      break;
+    case 'clip': if (!asleep) Chatter.say('clip_' + e.kind, {}, { important: true }); break;
+    case 'chat':
+      // mensaje de la oficina: sin nombre, entre comillas para que se note que no es suyo
+      wake(true);
+      if (e.error) { Bubble.show(e.text); break; }
+      if (!e.own) { Sound.ping(); startGesture('wave'); }
+      Bubble.show(e.own ? `Mandado: «${e.text}»` : `Alguien dice: «${e.text}»`);
+      break;
     case 'test':
       if (e.what === 'talk') Chatter.say('test', {}, { solicited: true });
+      else if (e.what === 'voice') {
+        // suena aunque la voz esté apagada, para poder elegirla antes de activarla
+        const t = 'Hola, soy Civitro. Probando, probando. ¿Se me oye?';
+        Bubble.show(t);
+        Voice.speak(t, { force: true });
+      }
       else { Sound.set(true, cfg.volume); Sound.boing(); boing = 1; applyQuiet(); }
       break;
   }
@@ -249,6 +302,7 @@ function toLocal(x, y) {
 }
 function overRobot(x, y) {
   if (Bubble.contains(x, y)) return true;
+  if (overGameBall(x, y)) return true;
   const p = toLocal(x, y);
   if (p.x > 140 && p.x < 420 && p.y > 136 && p.y < 372) return true;           // cabeza
   if (p.x > 140 && p.x < 420 && p.y >= 340 && p.y < 560) return true;           // torso y brazos
@@ -265,6 +319,7 @@ function updateHit(x, y) {
 // ---------- ratón ----------
 cv.addEventListener('pointerdown', (e) => {
   if (e.button !== 0 || !overRobot(e.clientX, e.clientY)) return;
+  if (overGameBall(e.clientX, e.clientY)) { kickGameBall(e.clientX); return; }
   if (Bubble.contains(e.clientX, e.clientY)) { Bubble.hide(); return; }
   cv.setPointerCapture(e.pointerId);
   pressed = { x: e.clientX, y: e.clientY };
@@ -294,7 +349,7 @@ cv.addEventListener('pointercancel', release);
 window.addEventListener('blur', release);
 cv.addEventListener('dblclick', (e) => {
   clearTimeout(clickTimer); clickTimer = null;
-  if (!dragMoved && overRobot(e.clientX, e.clientY)) startGesture('flip');
+  if (!dragMoved && overRobot(e.clientX, e.clientY)) { startGesture('flip'); api.pet('fun'); }
 });
 cv.addEventListener('contextmenu', (e) => {
   e.preventDefault();
@@ -311,6 +366,7 @@ function poke() {
     pokes = pokes.filter((t) => now - t < 12000);
     pokes.push(now);
     const n = pokes.length;
+    api.pet(n === 5 ? 'pokeStorm' : 'poke');
     if (n >= 5) { Sound.grumble(); dizzyUntil = now + 900; }
     Chatter.say(n >= 5 ? 'poke3' : n >= 3 ? 'poke2' : 'poke', {}, { solicited: true });
   }, 260);
@@ -824,10 +880,11 @@ function frame(now) {
   frameCount++;
   if (isSleeping && !zzz.length && frameCount % 3) return;       // dormido: ~20 fps basta
 
-  if (isSleeping !== wasSleeping || !!gesture !== lastState.includes('g')) {
+  const busy = !!gesture || !!game;
+  if (isSleeping !== wasSleeping || busy !== lastState.includes('g')) {
     wasSleeping = isSleeping;
-    lastState = gesture ? 'g' : '';
-    api.state({ sleeping: isSleeping, busy: !!gesture });
+    lastState = busy ? 'g' : '';
+    api.state({ sleeping: isSleeping, busy });
   }
 
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -1052,6 +1109,7 @@ function frame(now) {
   }
 
   drawBall(now, ax, ay);
+  stepGame(now, ax, ay);
 
   Bubble.tick(now);
   if (Bubble.visible()) Bubble.place(ax, ay + yOff * 0.3 - (pivot - 40) * R - 6, L.W);
@@ -1092,6 +1150,89 @@ function drawBall(now, ax, ay) {
   ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.lineWidth = 2.5 * Math.max(1, s * 1.5); ctx.strokeStyle = C.line; ctx.stroke();
   ctx.restore();
 }
+function paintBall(x, y, r, spin) {
+  ctx.save();
+  ctx.translate(x, y); ctx.rotate(spin);
+  const seg = ['#f07f2a', '#f3f0e4', '#3d7be0', '#f3f0e4'];
+  for (let i = 0; i < 4; i++) {
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, r, i * Math.PI / 2, (i + 1) * Math.PI / 2); ctx.closePath();
+    ctx.fillStyle = seg[i]; ctx.fill();
+  }
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.lineWidth = 2.5 * Math.max(1, L.size * 1.5); ctx.strokeStyle = C.line; ctx.stroke();
+  ctx.restore();
+}
+
+// ---------- minijuego: que la pelota no toque el suelo ----------
+// Civitro la lanza hacia arriba; cada clic sobre ella la vuelve a subir. Si cae al suelo o sale por un lado, se acaba.
+let game = null;
+function startGame() {
+  if (hidden || game) return;
+  wake(true);
+  const s = L.size;
+  game = { x: L.W / 2, y: L.CY - 300 * L.R, vx: (Math.random() - 0.5) * 80 * s, vy: -380 * s, r: 34 * s, n: 0, last: performance.now(), spin: 0 };
+  Sound.jump();
+  Chatter.say('game_start', {}, { solicited: true });
+}
+api.onGame((what) => { if (what === 'start') startGame(); });
+function overGameBall(x, y) {
+  return !!game && Math.hypot(x - game.x, y - game.y) < game.r * 2;
+}
+function kickGameBall(x) {
+  const s = L.size;
+  game.n += 1;
+  game.vy = -(380 + Math.min(game.n, 20) * 6) * s;
+  game.vx = clamp((game.x - x) * 6 + (Math.random() - 0.5) * 120 * s, -260 * s, 260 * s);
+  Sound.boing(); boing = 0.6;
+}
+function stepGame(now, ax, ay) {
+  if (!game) return;
+  const dt = Math.min(0.05, (now - game.last) / 1000), s = L.size;
+  game.last = now;
+  game.vy += 650 * s * dt;     // gravedad suave: da tiempo a apuntar
+  game.x += game.vx * dt; game.y += game.vy * dt;
+  game.spin += game.vx * dt * 0.05;
+  if (game.y < game.r) { game.y = game.r; game.vy = Math.abs(game.vy) * 0.5; }
+  if (game.x < game.r || game.x > L.W - game.r) { game.x = clamp(game.x, game.r, L.W - game.r); game.vx *= -0.8; }
+  if (game.y > ay - game.r) { endGame(); return; }
+  paintBall(game.x, game.y, game.r, game.spin);
+  ctx.fillStyle = C.line;
+  ctx.font = `bold ${16 * s}px "Segoe UI", sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.fillText(String(game.n), game.x, game.y - game.r - 6 * s);
+  ctx.textAlign = 'start';
+}
+function endGame() {
+  const n = game.n;
+  game = null;
+  Sound.land(0.6); boing = 1;
+  const best = Number(localStorage.getItem('mejorPelota') || 0);
+  api.pet('game', n);
+  if (n > best && n > 0) {
+    localStorage.setItem('mejorPelota', String(n));
+    startGesture('dance');
+    Chatter.say('game_record', { n }, { solicited: true });
+  } else {
+    dizzyUntil = performance.now() + 900;
+    Chatter.say('game_over', { n, best: best ? `Tu récord: ${best}.` : '' }, { solicited: true });
+  }
+}
+
+// ---------- batería (solo portátiles) ----------
+if (navigator.getBattery) {
+  navigator.getBattery().then((b) => {
+    let lastLow = 0;
+    const check = () => {
+      if (cfg.sysWatch === false || b.charging || b.level > 0.15) return;
+      if (Date.now() - lastLow < 30 * 60000) return;
+      lastLow = Date.now();
+      Chatter.say('sys_battery', { n: Math.round(b.level * 100) }, { important: true });
+    };
+    b.addEventListener('levelchange', check);
+    b.addEventListener('chargingchange', check);
+    check();
+  }).catch(() => {});
+}
+
 requestAnimationFrame(frame);
 
 // charla suelta de vez en cuando

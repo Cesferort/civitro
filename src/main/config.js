@@ -9,6 +9,8 @@ const DEFAULTS = {
   rainbow: false,
   sound: true,
   volume: 0.5,
+  voice: false,            // leer en voz alta lo que dice
+  voiceName: '',           // voz de Windows; vacío = la primera en español
   chatter: 2,              // 0 nunca, 1 poco, 2 normal, 3 pesado
   quiet: { on: false, from: '22:00', to: '08:00' },
   walk: true,
@@ -23,6 +25,7 @@ const DEFAULTS = {
   meeting: 'quiet',        // con micro o cámara en uso: 'quiet', 'hide' u 'off'
   social: true,
   nickname: '',
+  chat: true,              // mensajes de la oficina, sin nombre
   gitWatch: true,
   gitRoots: [],            // vacío = %USERPROFILE%\source\repos
   seasonal: true,
@@ -33,6 +36,15 @@ const DEFAULTS = {
   updates: true,
   ghWatch: true,
   ghTokenEnc: '',          // token de GitHub cifrado con DPAPI
+  pomoWork: 25,            // minutos del pomodoro
+  pomoBreak: 5,            // minutos de descanso
+  sysWatch: true,          // avisar con CPU, memoria o batería altas o bajas
+  clipWatch: true,         // comentar errores y mayúsculas copiados
+  petNeeds: true,          // comida, energía y humor
+  pet: null,               // {food, energy, mood}
+  stats: {},               // contadores para los logros
+  achievements: {},        // id del logro -> día en que se consiguió
+  costume: '',             // disfraz elegido; vacío = el que toque por fecha
 };
 
 const file = () => path.join(app.getPath('userData'), 'config.json');

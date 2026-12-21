@@ -66,6 +66,8 @@
   <div class="row"><label for="social">Hablar con otros Civitro de la red</label><input id="social" type="checkbox"></div>
   <div class="row" id="nickRow"><label for="nickname">Tu nombre para los demás</label><input id="nickname" type="text" maxlength="40"></div>
   <p class="hint" id="peersText"></p>
+  <div class="row" id="chatRow"><label for="chat">Mensajes de la oficina (Ctrl+Alt+M)</label><input id="chat" type="checkbox"></div>
+  <p class="hint">Lo que escribas lo dicen todos los Civitro de la red, sin tu nombre. Viaja sin cifrar por la red local: nada privado.</p>
   <div class="row"><label for="gitWatch">Comentar lo que haces con git</label><input id="gitWatch" type="checkbox"></div>
   <div class="row" id="rootsRow"><label>Carpeta de repositorios</label><span class="val" id="rootsText" style="text-align:left;flex:2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span><button id="pickRoot">Cambiar</button></div>
   <p class="hint">Lee los registros de .git de los repositorios que haya ahí. Avisa a la red de los push, para pasar la pelota a los demás Civitro, y protesta en voz alta por los de viernes y los force push.</p>
@@ -74,6 +76,18 @@
   <div class="row"><label for="leaveFriday">Salida de los viernes</label><input id="leaveFriday" type="time"></div>
   <div class="row"><label for="breakMins">Proponer una pausa tras (min)</label><input id="breakMins" type="number" min="0" max="240" step="5"></div>
   <p class="hint">Con 0 no propone pausas. El día de despliegue se marca desde el menú de Civitro.</p>
+</section>
+
+<section>
+  <h2>Mascota</h2>
+  <div class="row"><label for="petNeeds">Comida, energía y humor</label><input id="petNeeds" type="checkbox"></div>
+  <p class="hint">Se le da de comer desde el menú. Si pasa hambre o está agotado, lo dice. Duerme para recuperar energía.</p>
+  <div class="row"><label for="pomoWork">Pomodoro: minutos de foco</label><input id="pomoWork" type="number" min="5" max="120" step="5"></div>
+  <div class="row"><label for="pomoBreak">Pomodoro: minutos de descanso</label><input id="pomoBreak" type="number" min="1" max="60" step="1"></div>
+  <p class="hint">Durante el foco no habla por su cuenta y guarda los mensajes de la oficina para después.</p>
+  <div class="row"><label for="sysWatch">Avisar de CPU, memoria y batería</label><input id="sysWatch" type="checkbox"></div>
+  <div class="row"><label for="clipWatch">Comentar errores y mayúsculas que copies</label><input id="clipWatch" type="checkbox"></div>
+  <p class="hint">Mira el portapapeles en el equipo y no guarda ni envía nada de lo copiado.</p>
 </section>
 
 <section>
@@ -98,6 +112,14 @@
   <p class="hint">Solo mira el nombre del programa y el título de la ventana activa. No sale nada del equipo.</p>
   <div class="row"><label for="sound">Sonido</label><input id="sound" type="checkbox"></div>
   <div class="row"><label for="volume">Volumen</label><input id="volume" type="range" min="0" max="1" step="0.05"><button id="testSound">Probar</button></div>
+  <div class="row"><label for="voiceMode">Al hablar suena</label>
+    <select id="voiceMode">
+      <option value="blip">Pitidos (prprpr)</option>
+      <option value="voice">Su voz</option>
+    </select>
+  </div>
+  <div class="row" id="voiceRow"><label for="voiceName">Voz</label><select id="voiceName"></select><button id="testVoice">Probar</button></div>
+  <p class="hint" id="voiceText">Usa las voces de Windows, sin internet. Se calla en reuniones, en silencio y durante el pomodoro.</p>
   <div class="row"><label for="quietOn">Horario de silencio</label><input id="quietOn" type="checkbox"></div>
   <div class="row" id="quietTimes"><label>De</label><input id="quietFrom" type="time"><label style="flex:0">a</label><input id="quietTo" type="time"></div>
   <p class="hint">En silencio no habla por su cuenta ni hace ruido. Si le haces clic, contesta igual.</p>

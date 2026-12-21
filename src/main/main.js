@@ -1,4 +1,4 @@
-const { app, BrowserWindow, screen, ipcMain, Menu, Tray, nativeImage, dialog, powerMonitor, globalShortcut, shell, safeStorage } = require('electron');
+const { app, BrowserWindow, screen, ipcMain, Menu, Tray, nativeImage, dialog, powerMonitor, globalShortcut, shell, safeStorage, clipboard } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -13,10 +13,21 @@ const { createMeetingWatch } = require('./meeting');
 const { createSocial } = require('./social');
 const { createGitWatch, findRepos } = require('./gitwatch');
 const { createGitHub } = require('./github');
+const { createPomodoro } = require('./pomodoro');
+const { createSystem } = require('./system');
+const { createPet, bar, FOODS } = require('./pet');
+const { createAchievements } = require('./achievements');
+const { createClipWatch } = require('./clipwatch');
+const { createTTS } = require('./tts');
+let pomodoro = null, system = null, pet = null, ach = null, clip = null;
+// Piper: dentro del instalador va en resources/piper; desde el código, en vendor/piper (npm run piper)
+const tts = createTTS({ dirs: [path.join(process.resourcesPath || '', 'piper'), path.join(__dirname, '..', '..', 'vendor', 'piper')] });
+const usePiper = () => { const c = cfg.load(); return c.voice && tts.available() && (c.voiceName === 'piper' || !c.voiceName); };
 
 const ROOT = path.join(__dirname, '..', '..');
 const HOTKEY = 'Control+Alt+C';
-let win = null, settingsWin = null, tray = null;
+const CHAT_HOTKEY = 'Control+Alt+M';
+let win = null, settingsWin = null, chatWin = null, tray = null;
 let mover = null, watcher = null, meeting = null, social = null, git = null, github = null;
 let ignoring = true;
 let hiddenByFullscreen = false, hiddenByUser = false, hiddenByMeeting = false, isHidden = false;
@@ -36,7 +47,7 @@ function layout() {
   return { size, R, W, CY, H: CY + Math.round(118 * R) + 8, bodyH: 570 * R, halfW: 80 * size };
 }
 
-const ownHwnds = () => [win, settingsWin]
+const ownHwnds = () => [win, settingsWin, chatWin]
   .filter((w) => w && !w.isDestroyed())
   .map((w) => Number(w.getNativeWindowHandle().readBigUInt64LE(0)));
 
@@ -54,6 +65,8 @@ const gitRoots = () => {
 function status() {
   return {
     lights: !!lights, muteUntil, inMeeting: meeting ? meeting.active : false,
+    pomodoro: pomodoro ? pomodoro.status() : { phase: null },
+    piper: tts.available(),
     peers: social ? social.peers() : [], art: { active: art.active, missing: art.missing },
     github: github ? { ...github.status(), hasToken: !!cfg.load().ghTokenEnc, latest: github.latest() } : {},
   };
@@ -149,6 +162,8 @@ function toggleHidden() {
 function applyHotkey() {
   globalShortcut.unregister(HOTKEY);
   if (cfg.load().hotkey && !globalShortcut.register(HOTKEY, toggleHidden)) console.warn('No se pudo registrar', HOTKEY);
+  globalShortcut.unregister(CHAT_HOTKEY);
+  if (chatOn() && !globalShortcut.register(CHAT_HOTKEY, () => openChat('chat'))) console.warn('No se pudo registrar', CHAT_HOTKEY);
 }
 
 // ---------- reuniones ----------
@@ -202,10 +217,67 @@ function onGit(kind, data) {
   const d = new Date();
   const friday = d.getDay() === 5 && d.getHours() >= 13;
   emit('git', { kind, friday, ...data });
+  if ((kind === 'push' || kind === 'forcepush') && ach) ach.add('pushes');
   if (kind === 'forcepush') social.send('forcepush', { repo: data.repo });
   else if (kind === 'push' && friday) social.send('fridaypush', { repo: data.repo });
   else if (kind === 'push') social.send('ball', { repo: data.repo });
 }
+// ---------- mensajes de la oficina ----------
+// Llegan sin nombre. Si Civitro no puede hablar (escondido, reunión, silencio) se guardan y los dice después.
+const chatOn = () => cfg.load().social && cfg.load().chat;
+const chatLog = [];
+const chatPending = [];
+let lastChatShown = 0;
+function canSayChat() {
+  const inMeeting = meeting && meeting.active && cfg.load().meeting !== 'off';
+  const focus = pomodoro && pomodoro.status().phase === 'work';
+  return !isHidden && !inMeeting && !focus && !inQuietHours();
+}
+function logChat(text, own) {
+  chatLog.unshift({ text, own, at: new Date() });
+  if (chatLog.length > 15) chatLog.pop();
+}
+function onChat(text) {
+  if (!chatOn()) return;
+  logChat(text, false);
+  chatPending.push(text);
+  flushChat();
+}
+function flushChat() {
+  if (!chatPending.length || !canSayChat() || Date.now() - lastChatShown < 8000) return;
+  lastChatShown = Date.now();
+  emit('chat', { text: chatPending.shift() });
+}
+function sendChat(text) {
+  if (!chatOn() || !social.active()) { emit('chat', { text: 'No estoy conectado a la red, no lo puedo mandar.', own: true, error: true }); return; }
+  const sent = social.sendChat(text);
+  if (!sent) { emit('chat', { text: 'Espera un momento antes de mandar otro.', own: true, error: true }); return; }
+  logChat(sent, true);
+  emit('chat', { text: sent, own: true });
+  ach.add('chats'); pet.cheer(3);
+}
+// La misma cajita sirve para mensajes a la oficina (mode 'chat') y para recordatorios ('remind')
+let chatMode = 'chat';
+function openChat(mode = 'chat') {
+  if (mode === 'chat' && !chatOn()) return;
+  if (chatWin && !chatWin.isDestroyed()) {
+    if (chatMode === mode) { chatWin.show(); chatWin.focus(); chatWin.webContents.send('chat:focus'); return; }
+    chatWin.destroy();
+  }
+  chatMode = mode;
+  const wa = screen.getPrimaryDisplay().workArea;
+  chatWin = new BrowserWindow({
+    width: 380, height: 140, x: Math.round(wa.x + (wa.width - 380) / 2), y: Math.round(wa.y + wa.height - 220),
+    frame: false, resizable: false, minimizable: false, maximizable: false, skipTaskbar: true, alwaysOnTop: true,
+    transparent: true, backgroundColor: '#00000000', title: 'Mensaje a la oficina', icon: path.join(ROOT, 'icon.png'),
+    webPreferences: { preload: path.join(__dirname, '..', 'chat', 'preload.js') },
+  });
+  chatWin.loadFile(path.join(__dirname, '..', 'chat', 'chat.html'), { query: { mode } });
+  chatWin.on('closed', () => { chatWin = null; });
+}
+const fmtHour = (d) => d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+const shorten = (t, n = 60) => (t.length > n ? t.slice(0, n - 1) + '…' : t);
+
 function onMoverEvent(type, data) {
   emit(type, data);
   if (type === 'thrown') social.send('thrown');
@@ -256,12 +328,14 @@ function applyConfig(patch) {
   if ('autostart' in patch) setAutostart(patch.autostart);
   if (changed('size')) mover.relayout();
   if ('hideFullscreen' in patch) checkFullscreen();
-  if (changed('hotkey')) applyHotkey();
+  if (changed('hotkey') || changed('chat') || changed('social')) applyHotkey();
+  if ((changed('chat') || changed('social')) && !chatOn()) { chatPending.length = 0; if (chatWin && !chatWin.isDestroyed()) chatWin.close(); }
   if (changed('meeting')) onMeeting(meeting.active, true);
   if (changed('social')) { if (patch.social) social.start(); else social.stop(true); }
   else if (changed('nickname')) social.restart();
   if (changed('gitWatch') || changed('gitRoots')) git.start();
   if (changed('ghWatch') || changed('updates')) github.reset();
+  if ((changed('voice') || changed('voiceName')) && usePiper()) tts.warm();   // cargar la voz antes de la primera frase
   if (['lat', 'lon', 'lightOffset'].some(changed)) updateLights(); else sendConfig();
 }
 
@@ -284,6 +358,48 @@ async function uninstall() {
   app.quit();
 }
 
+// ---------- extras del menú ----------
+const wake = () => { if (hiddenByUser) toggleHidden(); };
+function pomoMenu() {
+  const st = pomodoro.status();
+  if (!st.phase) return { label: `Empezar pomodoro (${cfg.load().pomoWork} min)`, click: () => pomodoro.startWork() };
+  const left = Math.max(1, Math.round((st.endsAt - Date.now()) / 60000));
+  return { label: `Parar pomodoro (${st.phase === 'work' ? 'foco' : 'descanso'}, quedan ${left} min)`, click: () => pomodoro.stop() };
+}
+function petMenu() {
+  const s = pet.get();
+  return [
+    { label: 'Darle de comer', submenu: Object.entries(FOODS).map(([k, f]) => ({ label: f.label, click: () => { if (pet.feed(k)) ach.add('feeds'); } })) },
+    {
+      label: 'Cómo está', submenu: [
+        { label: `Comida   ${bar(s.food)}`, enabled: false },
+        { label: `Energía  ${bar(s.energy)}`, enabled: false },
+        { label: `Humor    ${bar(s.mood)}`, enabled: false },
+      ],
+    },
+  ];
+}
+function achMenu() {
+  const list = ach.list(), got = list.filter((a) => a.got).length;
+  const cur = cfg.load().costume;
+  return {
+    label: `Logros (${got}/${list.length})`,
+    submenu: [
+      ...list.map((a) => ({ label: `${a.got ? '✓' : '·'}  ${a.name}: ${a.desc}`, enabled: false })),
+      { type: 'separator' },
+      { label: 'Disfraz: el que toque por fecha', type: 'radio', checked: !cur, click: () => applyConfig({ costume: '' }) },
+      ...ach.costumes().map((k) => ({
+        label: `Disfraz: ${k.label}`, type: 'radio', checked: cur === k.costume,
+        click: () => { applyConfig({ costume: k.costume }); emit('costume'); },
+      })),
+    ],
+  };
+}
+function nudge(to, i) {
+  const name = social.sendNudge(to, i);
+  emit('nudgeSent', { name: name || '', error: !name });
+}
+
 // ---------- menú ----------
 function buildMenu() {
   const c = cfg.load();
@@ -293,6 +409,12 @@ function buildMenu() {
   return Menu.buildFromTemplate([
     ...(latest ? [{ label: `Descargar Civitro ${latest.version}`, click: () => shell.openExternal(latest.url) }, { type: 'separator' }] : []),
     { label: 'Di algo', click: () => emit('poke-talk') },
+    { label: 'Mensaje a la oficina… (Ctrl+Alt+M)', enabled: chatOn(), click: () => openChat('chat') },
+    {
+      label: chatLog.length ? `Mensajes de la oficina (${chatLog.length})` : 'Mensajes de la oficina: ninguno',
+      enabled: chatLog.length > 0,
+      submenu: chatLog.length ? chatLog.map((m) => ({ label: `${fmtHour(m.at)}  ${m.own ? '(tú) ' : ''}${shorten(m.text)}`, enabled: false })) : undefined,
+    },
     {
       label: 'Gestos', submenu: [
         { label: 'Saludar', click: () => send('gesture', 'wave') },
@@ -303,6 +425,17 @@ function buildMenu() {
         { label: 'Estirarse', click: () => send('gesture', 'stretch') },
       ],
     },
+    { type: 'separator' },
+    pomoMenu(),
+    { label: 'Recordarme algo…', click: () => openChat('remind') },
+    ...(pomodoro.reminders().length ? [{
+      label: `Recordatorios (${pomodoro.reminders().length})`,
+      submenu: pomodoro.reminders().map((r) => ({ label: `${fmtHour(new Date(r.at))}  ${shorten(r.text, 40)}  ✕`, click: () => pomodoro.cancelReminder(r) })),
+    }] : []),
+    { label: 'Jugar a la pelota', click: () => { wake(); send('game', 'start'); } },
+    ...(c.petNeeds ? petMenu() : []),
+    achMenu(),
+    { type: 'separator' },
     { label: 'Bájate de ahí', enabled: mover.surfaceKind() === 'win', click: () => mover.toFloor() },
     { type: 'separator' },
     { label: 'Pasear', type: 'checkbox', checked: c.walk, click: (i) => applyConfig({ walk: i.checked }) },
@@ -313,7 +446,10 @@ function buildMenu() {
     {
       label: peers.length ? `En la red (${peers.length})` : 'En la red: nadie',
       enabled: c.social && peers.length > 0,
-      submenu: peers.length ? peers.map((n) => ({ label: n, enabled: false })) : undefined,
+      submenu: peers.length ? social.peerList().map((p) => ({
+        label: p.name,
+        submenu: social.nudges.map((t, i) => ({ label: t, click: () => nudge(p.id, i) })),
+      })) : undefined,
     },
     { type: 'separator' },
     { label: 'Mis frases…', click: assets.openPhrases },
@@ -342,6 +478,24 @@ ipcMain.on('settings:set', (_e, patch) => applyConfig(patch));
 ipcMain.on('settings:test', (_e, what) => emit('test', { what }));
 ipcMain.on('settings:phrases', () => assets.openPhrases());
 ipcMain.handle('settings:token', (_e, t) => setToken(t));
+ipcMain.on('chat:send', (_e, m) => {
+  m = m || {};
+  if (m.mode === 'remind') pomodoro.remind(m.text, m.mins);
+  else sendChat(m.text);
+  if (chatWin && !chatWin.isDestroyed()) chatWin.close();
+});
+// Lo que hace el usuario con Civitro y cuenta para el humor y los logros
+ipcMain.on('pet', (_e, { kind, n } = {}) => {
+  if (kind === 'poke') { ach.add('pokes'); pet.cheer(0.5); }
+  else if (kind === 'pokeStorm') pet.cheer(-5);
+  else if (kind === 'fun') pet.cheer(2);
+  else if (kind === 'game' && Number.isFinite(n)) { ach.max('bestGame', n); pet.cheer(Math.min(10, n)); }
+});
+ipcMain.handle('tts', async (_e, text) => {
+  const wav = await tts.speak(String(text || '').slice(0, 400));
+  return wav ? wav.toString('base64') : null;
+});
+ipcMain.on('chat:close', () => { if (chatWin && !chatWin.isDestroyed()) chatWin.close(); });
 ipcMain.handle('settings:pick-folder', async () => {
   const r = await dialog.showOpenDialog(settingsWin, { properties: ['openDirectory'], title: 'Carpeta con repositorios' });
   return r.canceled ? null : r.filePaths[0];
@@ -363,7 +517,7 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(() => {
     app.setAppUserModelId('es.dinalan.civitro');
     art = assets.loadArt();
-    social = createSocial({ getName: nickname, enabled: () => cfg.load().social, onPeer, version: app.getVersion() });
+    social = createSocial({ getName: nickname, enabled: () => cfg.load().social, onPeer, onChat, version: app.getVersion() });
     createWindow();
 
     // El .ico trae versiones dibujadas a 16, 24 y 32 px; Windows elige la que toca según el escalado
@@ -389,6 +543,30 @@ if (!app.requestSingleInstanceLock()) {
     });
     github.start();
     social.start();
+    ach = createAchievements({
+      cfg, today,
+      onUnlock: (a) => emit('achievement', { name: a.name, costume: a.label }),
+    });
+    ach.seenToday();
+    setInterval(() => ach.seenToday(), 10 * 60000);
+    pomodoro = createPomodoro({
+      workMins: () => cfg.load().pomoWork, breakMins: () => cfg.load().pomoBreak,
+      onEvent: (type, data) => {
+        if (type === 'pomo' && data.phase === 'break') ach.add('pomodoros');
+        sendConfig(); emit(type, data);   // primero el estado, para que el sonido no siga en silencio
+      },
+    });
+    pet = createPet({
+      cfg, onEvent: emit, enabled: () => cfg.load().petNeeds,
+      rendererState: () => rendererState, idleSecs: () => powerMonitor.getSystemIdleTime(),
+    });
+    pet.start();
+    system = createSystem({ onEvent: emit, enabled: () => cfg.load().sysWatch && !isHidden });
+    system.start();
+    clip = createClipWatch({ clipboard, onEvent: emit, enabled: () => cfg.load().clipWatch && !isHidden && !inQuietHours() });
+    clip.start();
+    if (usePiper()) tts.warm();
+    powerMonitor.on('on-ac', () => { if (cfg.load().sysWatch) emit('sys', { kind: 'charging' }); });
     assets.watchPhrases((p) => send('assets', { phrases: p }));
     applyHotkey();
     setInterval(checkFullscreen, 600);
@@ -405,6 +583,7 @@ if (!app.requestSingleInstanceLock()) {
       if (idle > 600) wasIdle = Math.max(wasIdle, idle);
       else if (wasIdle && idle < 5) { if (!lockedAt) emit('back', { mins: Math.round(wasIdle / 60) }); wasIdle = 0; }
       checkBreak(idle);
+      flushChat();
     }, 3000);
   });
 }
@@ -417,7 +596,7 @@ function checkBreak(idle) {
   const now = Date.now();
   if (idle >= 300 || lockedAt) { workingSince = now; lastBreakHint = 0; return; }
   const mins = cfg.load().breakMins;
-  if (!mins || isHidden || (meeting && meeting.active) || inQuietHours()) return;
+  if (!mins || isHidden || (meeting && meeting.active) || inQuietHours() || (pomodoro && pomodoro.status().phase)) return;
   if (now - workingSince > mins * 60000 && now - lastBreakHint > 20 * 60000) {
     lastBreakHint = now;
     emit('break', { mins: Math.round((now - workingSince) / 60000) });
@@ -433,4 +612,9 @@ app.on('before-quit', () => {
   if (git) git.stop();
   if (github) github.stop();
   if (social) social.stop(true);
+  if (pomodoro) pomodoro.stopAll();
+  if (pet) pet.stop();
+  if (system) system.stop();
+  if (clip) clip.stop();
+  tts.stop();
 });

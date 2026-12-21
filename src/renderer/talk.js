@@ -8,12 +8,13 @@ const Bubble = (() => {
     clearInterval(typing);
     text = t; shown = 0;
     span.textContent = '';
+    Voice.speak(t);
     el.classList.add('on');
     hideAt = Infinity;
     typing = setInterval(() => {
       shown += 1;
       span.textContent = text.slice(0, shown);
-      if (shown % 2 === 1 && text[shown - 1] !== ' ') Sound.blip(0.9 + Math.random() * 0.25);
+      if (!Voice.on && shown % 2 === 1 && text[shown - 1] !== ' ') Sound.blip(0.9 + Math.random() * 0.25);
       if (shown >= text.length) {
         clearInterval(typing);
         hideAt = performance.now() + 2200 + text.length * 55;
