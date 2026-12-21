@@ -27,20 +27,26 @@ for (const [name] of CITIES) citySel.add(new Option(name, name));
 citySel.add(new Option('Otro (coordenadas)', ''));
 
 // Voces de Windows: primero las de español. Llegan tarde, así que se rellenan también al avisar el sistema.
-let voiceName0 = '';
+// Piper (natural) va primero si está instalado; vacío = Piper o, si no, la primera de Windows en español.
+let voiceName0 = '', piper0 = false;
 function fillVoices() {
   const sel = $('voiceName');
   const list = (window.speechSynthesis ? speechSynthesis.getVoices() : [])
     .slice().sort((a, b) => (/^es/i.test(b.lang) - /^es/i.test(a.lang)) || a.name.localeCompare(b.name));
-  if (sel.options.length !== list.length + 1) {   // no rehacer la lista en cada refresco: cerraría el desplegable
+  const extra = piper0 ? 2 : 1;
+  if (sel.options.length !== list.length + extra) {   // no rehacer la lista en cada refresco: cerraría el desplegable
     sel.innerHTML = '';
-    sel.add(new Option('La primera en español', ''));
-    for (const v of list) sel.add(new Option(`${v.name} (${v.lang})`, v.name));
+    sel.add(new Option(piper0 ? 'Automática (Piper)' : 'La primera en español', ''));
+    if (piper0) sel.add(new Option('Piper: voz natural (davefx)', 'piper'));
+    for (const v of list) sel.add(new Option(`Windows: ${v.name} (${v.lang})`, v.name));
   }
-  if (document.activeElement !== sel) sel.value = list.some((v) => v.name === voiceName0) ? voiceName0 : '';
-  $('voiceText').textContent = list.some((v) => /^es/i.test(v.lang))
-    ? 'Usa las voces de Windows, sin internet. Se calla en reuniones, en silencio y durante el pomodoro.'
-    : 'No hay voces en español en este equipo. Se añaden en Configuración → Hora e idioma → Voz.';
+  const known = voiceName0 === 'piper' ? piper0 : list.some((v) => v.name === voiceName0);
+  if (document.activeElement !== sel) sel.value = known ? voiceName0 : '';
+  $('voiceText').textContent = piper0
+    ? 'Piper suena más natural y funciona sin internet. Se calla en reuniones, en silencio y durante el pomodoro. La primera frase tarda unos segundos.'
+    : list.some((v) => /^es/i.test(v.lang))
+      ? 'Usa las voces de Windows, sin internet. Se calla en reuniones, en silencio y durante el pomodoro.'
+      : 'No hay voces en español en este equipo. Se añaden en Configuración → Hora e idioma → Voz.';
 }
 if (window.speechSynthesis) speechSynthesis.addEventListener('voiceschanged', fillVoices);
 
@@ -75,6 +81,7 @@ function render(c) {
   if ('autostart' in c) $('autostart').checked = c.autostart;
   $('chatter').value = String(c.chatter);
   voiceName0 = c.voiceName || '';
+  if ('piper' in c) piper0 = !!c.piper;
   fillVoices();
   $('voiceMode').value = c.voice ? 'voice' : 'blip';
   $('voiceRow').classList.toggle('dis', !c.voice);

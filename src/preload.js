@@ -11,6 +11,7 @@ contextBridge.exposeInMainWorld('civitro', {
   onDpr: on('dpr'),
   onAssets: on('assets'),
   onGame: on('game'),
+  tts: (text) => ipcRenderer.invoke('tts', text),
   pet: (kind, n) => ipcRenderer.send('pet', { kind, n }),
   setIgnore: (v) => ipcRenderer.send('set-ignore', v),
   dragStart: () => ipcRenderer.send('drag-start'),

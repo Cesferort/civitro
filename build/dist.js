@@ -7,6 +7,7 @@ const { getMakeNsisPath } = require('app-builder-lib/out/toolsets/windows');
 const builder = require('electron-builder');
 
 (async () => {
+  await require('./piper').main();   // la voz natural va dentro del instalador
   const pkg = require('../package.json');
   const cmd = await getMakeNsisPath(pkg.build.toolsets.nsis);
   const root = path.dirname(cmd.path), dir = path.join(root, 'windows');

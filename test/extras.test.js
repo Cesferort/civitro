@@ -26,6 +26,13 @@ test('portapapeles: errores, gritos y texto normal', () => {
   assert.strictEqual(classify('corto'), null);
 });
 
+test('voz: sin Piper no se rompe y devuelve null', async () => {
+  const { createTTS } = require('../src/main/tts');
+  const tts = createTTS({ dirs: ['C:/no/existe'] });
+  assert.strictEqual(tts.available(), false);
+  assert.strictEqual(await tts.speak('hola'), null);
+});
+
 test('mascota: come, se cansa y duerme', () => {
   const s = { food: 50, energy: 50, mood: 50 };
   const awake = step(s, { sleeping: false, active: true });

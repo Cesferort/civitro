@@ -18,7 +18,11 @@ const { createSystem } = require('./system');
 const { createPet, bar, FOODS } = require('./pet');
 const { createAchievements } = require('./achievements');
 const { createClipWatch } = require('./clipwatch');
+const { createTTS } = require('./tts');
 let pomodoro = null, system = null, pet = null, ach = null, clip = null;
+// Piper: dentro del instalador va en resources/piper; desde el código, en vendor/piper (npm run piper)
+const tts = createTTS({ dirs: [path.join(process.resourcesPath || '', 'piper'), path.join(__dirname, '..', '..', 'vendor', 'piper')] });
+const usePiper = () => { const c = cfg.load(); return c.voice && tts.available() && (c.voiceName === 'piper' || !c.voiceName); };
 
 const ROOT = path.join(__dirname, '..', '..');
 const HOTKEY = 'Control+Alt+C';
@@ -62,6 +66,7 @@ function status() {
   return {
     lights: !!lights, muteUntil, inMeeting: meeting ? meeting.active : false,
     pomodoro: pomodoro ? pomodoro.status() : { phase: null },
+    piper: tts.available(),
     peers: social ? social.peers() : [], art: { active: art.active, missing: art.missing },
     github: github ? { ...github.status(), hasToken: !!cfg.load().ghTokenEnc, latest: github.latest() } : {},
   };
@@ -330,6 +335,7 @@ function applyConfig(patch) {
   else if (changed('nickname')) social.restart();
   if (changed('gitWatch') || changed('gitRoots')) git.start();
   if (changed('ghWatch') || changed('updates')) github.reset();
+  if ((changed('voice') || changed('voiceName')) && usePiper()) tts.warm();   // cargar la voz antes de la primera frase
   if (['lat', 'lon', 'lightOffset'].some(changed)) updateLights(); else sendConfig();
 }
 
@@ -485,6 +491,10 @@ ipcMain.on('pet', (_e, { kind, n } = {}) => {
   else if (kind === 'fun') pet.cheer(2);
   else if (kind === 'game' && Number.isFinite(n)) { ach.max('bestGame', n); pet.cheer(Math.min(10, n)); }
 });
+ipcMain.handle('tts', async (_e, text) => {
+  const wav = await tts.speak(String(text || '').slice(0, 400));
+  return wav ? wav.toString('base64') : null;
+});
 ipcMain.on('chat:close', () => { if (chatWin && !chatWin.isDestroyed()) chatWin.close(); });
 ipcMain.handle('settings:pick-folder', async () => {
   const r = await dialog.showOpenDialog(settingsWin, { properties: ['openDirectory'], title: 'Carpeta con repositorios' });
@@ -555,6 +565,7 @@ if (!app.requestSingleInstanceLock()) {
     system.start();
     clip = createClipWatch({ clipboard, onEvent: emit, enabled: () => cfg.load().clipWatch && !isHidden && !inQuietHours() });
     clip.start();
+    if (usePiper()) tts.warm();
     powerMonitor.on('on-ac', () => { if (cfg.load().sysWatch) emit('sys', { kind: 'charging' }); });
     assets.watchPhrases((p) => send('assets', { phrases: p }));
     applyHotkey();
@@ -605,4 +616,5 @@ app.on('before-quit', () => {
   if (pet) pet.stop();
   if (system) system.stop();
   if (clip) clip.stop();
+  tts.stop();
 });

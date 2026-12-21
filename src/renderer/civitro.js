@@ -74,7 +74,7 @@ const isQuiet = () => {
 function applyQuiet() {
   const q = isQuiet();
   Sound.set(cfg.sound && !q, cfg.volume);
-  Voice.configure({ on: cfg.voice && cfg.sound && !q, volume: cfg.volume, voiceName: cfg.voiceName });
+  Voice.configure({ on: cfg.voice && cfg.sound && !q, volume: cfg.volume, voiceName: cfg.voiceName, piper: cfg.piper });
   Chatter.configure(cfg, q);
 }
 setInterval(applyQuiet, 30000);
