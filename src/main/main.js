@@ -549,6 +549,7 @@ if (!app.requestSingleInstanceLock()) {
     pet = createPet({
       cfg, onEvent: emit, enabled: () => cfg.load().petNeeds,
       rendererState: () => rendererState, idleSecs: () => powerMonitor.getSystemIdleTime(),
+      onChange: sendConfig,   // las barras del cuerpo se actualizan al momento
     });
     pet.start();
     system = createSystem({ onEvent: emit, enabled: () => cfg.load().sysWatch && !isHidden });

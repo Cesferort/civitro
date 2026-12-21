@@ -49,7 +49,7 @@ Para que Windows no avise al instalarlo hay que firmar el instalador. Basta con 
 - Saludos a un compañero: en el menú **En la red**, cada Civitro tiene un submenú para mandarle un «👋 ¡Hola!», «☕ ¿Un café?», «🍽️ ¿Comemos?» y alguno más. Le llega con tu nombre y solo a él.
 - Pomodoro: en el menú se empieza uno (25 minutos de foco y 5 de descanso, se cambia en Ajustes). Durante el foco no habla por su cuenta y deja los mensajes de la oficina para después.
 - Recordatorios: **Recordarme algo…** abre la cajita con un desplegable de tiempo. Se pueden cancelar desde el menú. Se pierden si se cierra Civitro.
-- Mascota: tiene comida, energía y humor. Se le da de comer (pilas, café o galleta) desde el menú, y en **Cómo está** se ven las barras. Si pasa hambre, está agotado o nadie le hace caso, lo dice. Duerme para recuperar energía.
+- Mascota: tiene comida, energía y humor. Se le da de comer (pilas, café o galleta) desde el menú, Las barras se ven en la barriga, bajo el emblema: naranja la comida, amarilla la energía y rosa el humor. Si una baja del 25 %, parpadea en rojo. También están en **Cómo está**, en el menú. Si pasa hambre, está agotado o nadie le hace caso, lo dice. Duerme para recuperar energía.
 - Minijuego: **Jugar a la pelota**. Civitro la lanza y hay que darle con clics para que no toque el suelo. Guarda el récord.
 - Logros: siete logros (clics, mensajes, pomodoros, pelota, comidas, push y días de uso). Cada uno desbloquea un disfraz que se puede llevar cualquier día desde **Logros**.
 - Equipo: avisa si la CPU pasa un minuto por encima del 90 %, si la memoria está casi llena o si la batería del portátil baja del 15 %. Como mucho, un aviso cada media hora.

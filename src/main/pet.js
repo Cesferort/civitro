@@ -16,11 +16,14 @@ function step(s, { sleeping, active }) {
   return n;
 }
 
-function createPet({ cfg, onEvent, enabled, rendererState, idleSecs }) {
+function createPet({ cfg, onEvent, enabled, rendererState, idleSecs, onChange = () => {} }) {
   const lastNag = { hungry: 0, tired: 0, sad: 0 };
   let timer = null;
   const get = () => ({ food: 70, energy: 80, mood: 60, ...(cfg.load().pet || {}) });
-  const put = (s) => cfg.save({ pet: { food: Math.round(s.food * 10) / 10, energy: Math.round(s.energy * 10) / 10, mood: Math.round(s.mood * 10) / 10 } });
+  const put = (s) => {
+    cfg.save({ pet: { food: Math.round(s.food * 10) / 10, energy: Math.round(s.energy * 10) / 10, mood: Math.round(s.mood * 10) / 10 } });
+    onChange();
+  };
 
   function tick() {
     if (!enabled()) return;
