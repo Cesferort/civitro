@@ -112,7 +112,12 @@
   <p class="hint">Solo mira el nombre del programa y el título de la ventana activa. No sale nada del equipo.</p>
   <div class="row"><label for="sound">Sonido</label><input id="sound" type="checkbox"></div>
   <div class="row"><label for="volume">Volumen</label><input id="volume" type="range" min="0" max="1" step="0.05"><button id="testSound">Probar</button></div>
-  <div class="row"><label for="voice">Hablar en voz alta</label><input id="voice" type="checkbox"></div>
+  <div class="row"><label for="voiceMode">Al hablar suena</label>
+    <select id="voiceMode">
+      <option value="blip">Pitidos (prprpr)</option>
+      <option value="voice">Su voz</option>
+    </select>
+  </div>
   <div class="row" id="voiceRow"><label for="voiceName">Voz</label><select id="voiceName"></select><button id="testVoice">Probar</button></div>
   <p class="hint" id="voiceText">Usa las voces de Windows, sin internet. Se calla en reuniones, en silencio y durante el pomodoro.</p>
   <div class="row"><label for="quietOn">Horario de silencio</label><input id="quietOn" type="checkbox"></div>

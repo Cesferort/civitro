@@ -46,7 +46,7 @@ if (window.speechSynthesis) speechSynthesis.addEventListener('voiceschanged', fi
 
 function render(c) {
   $('size').value = c.size; $('sizeVal').textContent = Math.round(c.size * 100) + ' %';
-  for (const k of ['onTop', 'rainbow', 'walk', 'climb', 'hideFullscreen', 'watchApps', 'sound', 'seasonal', 'hotkey', 'social', 'chat', 'gitWatch', 'updates', 'ghWatch', 'petNeeds', 'sysWatch', 'clipWatch', 'voice']) $(k).checked = !!c[k];
+  for (const k of ['onTop', 'rainbow', 'walk', 'climb', 'hideFullscreen', 'watchApps', 'sound', 'seasonal', 'hotkey', 'social', 'chat', 'gitWatch', 'updates', 'ghWatch', 'petNeeds', 'sysWatch', 'clipWatch']) $(k).checked = !!c[k];
   $('chatRow').classList.toggle('dis', !c.social);
   if (document.activeElement !== $('birthday')) $('birthday').value = c.birthday ? `${new Date().getFullYear()}-${c.birthday}` : '';
   if (document.activeElement !== $('leaveFriday')) $('leaveFriday').value = c.leaveFriday || '15:00';
@@ -76,6 +76,7 @@ function render(c) {
   $('chatter').value = String(c.chatter);
   voiceName0 = c.voiceName || '';
   fillVoices();
+  $('voiceMode').value = c.voice ? 'voice' : 'blip';
   $('voiceRow').classList.toggle('dis', !c.voice);
   $('volume').value = c.volume;
   $('quietOn').checked = c.quiet.on; $('quietFrom').value = c.quiet.from; $('quietTo').value = c.quiet.to;
@@ -96,7 +97,7 @@ window.ajustes.onConfig(render);
 
 $('size').addEventListener('input', (e) => { $('sizeVal').textContent = Math.round(e.target.value * 100) + ' %'; });
 $('size').addEventListener('change', (e) => set({ size: Number(e.target.value) }));
-for (const k of ['onTop', 'rainbow', 'walk', 'climb', 'hideFullscreen', 'watchApps', 'sound', 'autostart', 'seasonal', 'hotkey', 'social', 'chat', 'gitWatch', 'updates', 'ghWatch', 'petNeeds', 'sysWatch', 'clipWatch', 'voice']) {
+for (const k of ['onTop', 'rainbow', 'walk', 'climb', 'hideFullscreen', 'watchApps', 'sound', 'autostart', 'seasonal', 'hotkey', 'social', 'chat', 'gitWatch', 'updates', 'ghWatch', 'petNeeds', 'sysWatch', 'clipWatch']) {
   $(k).addEventListener('change', (e) => set({ [k]: e.target.checked }));
 }
 $('chatter').addEventListener('change', (e) => { set({ chatter: Number(e.target.value) }); window.ajustes.test('talk'); });
@@ -104,6 +105,7 @@ $('volume').addEventListener('change', (e) => set({ volume: Number(e.target.valu
 $('testSound').addEventListener('click', () => window.ajustes.test('sound'));
 $('voiceName').addEventListener('change', (e) => { voiceName0 = e.target.value; set({ voiceName: e.target.value }); window.ajustes.test('voice'); });
 $('testVoice').addEventListener('click', () => window.ajustes.test('voice'));
+$('voiceMode').addEventListener('change', (e) => { set({ voice: e.target.value === 'voice' }); window.ajustes.test('talk'); });
 $('birthday').addEventListener('change', (e) => set({ birthday: e.target.value ? e.target.value.slice(5) : '' }));
 $('leaveFriday').addEventListener('change', (e) => set({ leaveFriday: e.target.value || '15:00' }));
 $('breakMins').addEventListener('change', (e) => set({ breakMins: Math.max(0, Math.min(240, Number(e.target.value) || 0)) }));
