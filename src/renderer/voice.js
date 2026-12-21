@@ -31,6 +31,7 @@ const Voice = (() => {
 
   return {
     speak,
+    get on() { return on && !!synth; },
     stop() { if (synth) synth.cancel(); },
     configure(c) {
       on = !!c.on; volume = c.volume; wanted = c.voiceName || '';
